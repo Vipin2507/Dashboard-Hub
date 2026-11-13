@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { realtimeWsUrl } from "@/lib/api";
 import { QK } from "@/lib/queryKeys";
 
 type SyncState = {
@@ -8,9 +9,7 @@ type SyncState = {
 };
 
 function wsUrl(): string {
-  const { protocol, host } = window.location;
-  const wsProto = protocol === "https:" ? "wss:" : "ws:";
-  return `${wsProto}//${host}/ws`;
+  return realtimeWsUrl();
 }
 
 export function useRealtimeSync(): SyncState {

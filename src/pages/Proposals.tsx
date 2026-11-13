@@ -73,12 +73,14 @@ import {
   Truck,
   CheckCircle,
   Users,
+  MoreHorizontal,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSmUp } from "@/hooks/useSmUp";
 import { Topbar } from "@/components/Topbar";
 import { DataTablePagination } from "@/components/DataTablePagination";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import type { Proposal, ProposalStatus } from "@/types";
 import { ProposalDetailSheet } from "@/components/ProposalDetailSheet";
 import { ProposalLineItemsPreview } from "@/components/ProposalLineItemsPreview";
@@ -257,24 +259,28 @@ function ProposalKPICards({
       {cards.map((card) => {
         const Icon = card.icon;
         const isPlainInt = /^\d+$/.test(card.value.trim());
+        const valueClass = cn(
+          "truncate text-lg font-semibold tabular-nums leading-tight sm:text-lg",
+          card.badge && "text-warning",
+        );
         const inner = (
           <>
-            <div className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md", card.iconBg)}>
+            <div className={cn("hidden h-7 w-7 shrink-0 items-center justify-center rounded-md sm:flex", card.iconBg)}>
               <Icon className={cn("h-3.5 w-3.5", card.iconColor)} />
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{card.label}</p>
-              <p className="truncate text-base font-semibold tabular-nums leading-tight sm:text-lg">
+              <p className={valueClass}>
                 {isPlainInt ? <CountUp value={Number(card.value)} /> : card.value}
               </p>
               {card.sub ? <p className="truncate text-[10px] text-muted-foreground">{card.sub}</p> : null}
             </div>
-            {card.badge ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" /> : null}
+            {card.badge ? <span className="hidden h-1.5 w-1.5 shrink-0 rounded-full bg-warning sm:block" /> : null}
           </>
         );
         if (!card.key) {
           return (
-            <motion.div key={card.label} variants={staggerItem} className="card-kpi min-h-[3.25rem] w-full sm:min-h-0">
+            <motion.div key={card.label} variants={staggerItem} className="card-kpi min-h-[3.5rem] w-full sm:min-h-0">
               {inner}
             </motion.div>
           );
@@ -288,7 +294,7 @@ function ProposalKPICards({
             whileTap={tapPress}
             onClick={() => onSelect(card.key!)}
             className={cn(
-              "card-kpi min-h-[3.25rem] w-full text-left hover:border-primary/30 sm:min-h-0",
+              "card-kpi min-h-[3.5rem] w-full text-left hover:border-primary/30 sm:min-h-0",
               active === card.key && "border-primary/40 bg-primary/5",
             )}
           >
@@ -1072,13 +1078,24 @@ export default function Proposals() {
 
   const dateChip = timeRangeChip(timeRangeFilter, dateFrom, dateTo);
 
-  const proposalActions = (p: Proposal) => (
+  const proposalActions = (p: Proposal, opts?: { compact?: boolean }) => (
     <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="h-7 px-2 text-[11px]">
-            Actions
-          </Button>
+          {opts?.compact ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 w-9 p-0 text-muted-foreground"
+              aria-label="Proposal actions"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" className="h-7 px-2 text-[11px]">
+              Actions
+            </Button>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={6} className="max-h-[min(70vh,28rem)] min-w-[240px] overflow-y-auto">
           {p.status === "draft" && canEditProposal(p) && (
@@ -1344,55 +1361,95 @@ export default function Proposals() {
     </div>
   );
 
+  const hasSecondaryActions =
+    (canMenu.sendEmail && filtered.length > 0) || canExport || canCreate;
+
   return (
     <>
-      <Topbar
-        title="Proposals"
-        subtitle={`${filtered.length} in scope`}
-        actions={
-          <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-1.5">
-            {canMenu.sendEmail && filtered.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8 px-2.5 text-xs"
-                onClick={() => setBulkFollowUps(filtered.slice())}
-              >
-                <Mail className="mr-1 h-3.5 w-3.5 shrink-0" />
-                <span className="hidden sm:inline">Send follow-up</span>
-                <span className="tabular-nums sm:ml-1">{filtered.length}</span>
-              </Button>
-            )}
-            {canExport && (
-              <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs" onClick={handleExportCsv}>
-                <FileDown className="mr-1 h-3.5 w-3.5 shrink-0" />
-                <span className="hidden sm:inline">Export</span>
-              </Button>
-            )}
-            {canCreate && (
-              <>
-                <Button type="button" variant="outline" size="sm" className="h-8 px-2.5 text-xs" onClick={() => setBulkImportOpen(true)}>
-                  <Upload className="mr-1 h-3.5 w-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Import</span>
-                </Button>
+      <div className="hidden sm:block">
+        <Topbar
+          title="Proposals"
+          subtitle={`${filtered.length} in scope`}
+          actions={
+            <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-1.5">
+              {canMenu.sendEmail && filtered.length > 0 && (
                 <Button
+                  type="button"
+                  variant="outline"
                   size="sm"
                   className="h-8 px-2.5 text-xs"
-                  onClick={() => {
-                    setEditingId(null);
-                    setFormOpen(true);
-                  }}
+                  onClick={() => setBulkFollowUps(filtered.slice())}
                 >
-                  <Plus className="mr-1 h-3.5 w-3.5 shrink-0" />
-                  New
+                  <Mail className="mr-1 h-3.5 w-3.5 shrink-0" />
+                  Send follow-up
+                  <span className="ml-1 tabular-nums">{filtered.length}</span>
                 </Button>
-              </>
-            )}
-          </div>
-        }
-      />
-      <div className="space-y-2.5">
+              )}
+              {canExport && (
+                <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs" onClick={handleExportCsv}>
+                  <FileDown className="mr-1 h-3.5 w-3.5 shrink-0" />
+                  Export
+                </Button>
+              )}
+              {canCreate && (
+                <>
+                  <Button type="button" variant="outline" size="sm" className="h-8 px-2.5 text-xs" onClick={() => setBulkImportOpen(true)}>
+                    <Upload className="mr-1 h-3.5 w-3.5 shrink-0" />
+                    Import
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="h-8 px-2.5 text-xs"
+                    onClick={() => {
+                      setEditingId(null);
+                      setFormOpen(true);
+                    }}
+                  >
+                    <Plus className="mr-1 h-3.5 w-3.5 shrink-0" />
+                    New
+                  </Button>
+                </>
+              )}
+            </div>
+          }
+        />
+      </div>
+
+      {/* Phone: shell title covers “Proposals”; New is FAB below */}
+      <div className="mb-2 flex items-center gap-1.5 sm:hidden">
+        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{filtered.length} in scope</span>
+        {hasSecondaryActions && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="sm" className="h-8 w-8 shrink-0 p-0" aria-label="More actions">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              {canMenu.sendEmail && filtered.length > 0 && (
+                <DropdownMenuItem onSelect={() => setBulkFollowUps(filtered.slice())}>
+                  <Mail className="mr-2 h-4 w-4" />
+                  Send follow-up ({filtered.length})
+                </DropdownMenuItem>
+              )}
+              {canExport && (
+                <DropdownMenuItem onSelect={() => handleExportCsv()}>
+                  <FileDown className="mr-2 h-4 w-4" />
+                  Export
+                </DropdownMenuItem>
+              )}
+              {canCreate && (
+                <DropdownMenuItem onSelect={() => setBulkImportOpen(true)}>
+                  <Upload className="mr-2 h-4 w-4" />
+                  Import
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+
+      <div className="space-y-2 sm:space-y-2.5">
         {proposalsQuery.isLoading && (
           <p className="flex items-center gap-2 text-[11px] text-muted-foreground">
             <Loader2 className="h-3 w-3 animate-spin" /> Syncing proposals
@@ -1405,6 +1462,7 @@ export default function Proposals() {
           title="Filters"
           storageKey="ui:proposals:filtersOpen"
           defaultOpen={smUp}
+          className="max-sm:rounded-xl"
           headerActions={
             hasActiveAppliedFilters ? (
               <div className="scrollbar-none flex min-w-0 flex-wrap items-center justify-end gap-1 overflow-x-auto">
@@ -1593,41 +1651,91 @@ export default function Proposals() {
                 <div className="divide-y divide-border">
                   {pageItems.map((p) => {
                     const cust = customers.find((c) => c.id === p.customerId);
+                    const companyLabel = cust?.companyName || cust?.customerName || p.customerName || "—";
+                    const ownerInitials =
+                      (p.assignedToName || "")
+                        .split(" ")
+                        .filter(Boolean)
+                        .map((n) => n[0])
+                        .join("")
+                        .slice(0, 2)
+                        .toUpperCase() || "?";
+                    const createdShort = p.createdAt
+                      ? new Date(p.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+                      : "—";
                     return (
-                      <div key={p.id} className="flex items-start gap-2 px-2.5 py-2.5">
-                        <div className="min-w-0 flex-1">
-                          <button type="button" className="w-full text-left" onClick={() => setDetailId(p.id)}>
-                            <p className="truncate font-mono text-xs font-medium text-primary">{p.proposalNumber}</p>
-                            <p className="truncate text-sm font-medium">{cust?.companyName || cust?.customerName || p.customerName || "—"}</p>
-                          </button>
-                          <div className="mt-0.5">
-                            <ProposalLineItemsPreview lineItems={p.lineItems} />
-                          </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                            {canAdminSetStatus ? (
-                              <AdminProposalStatusSelect status={p.status} onChange={(next) => setStatusDirect(p, next)} />
-                            ) : (
-                              <button type="button" className="text-left" onClick={() => setDetailId(p.id)}>
-                                <ProposalStatusBadge status={p.status} />
+                      <div key={p.id} className="px-3 py-3">
+                        <div className="flex items-start gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                className="min-w-0 truncate text-left font-mono text-sm font-semibold text-primary active:opacity-80"
+                                onClick={() => setDetailId(p.id)}
+                              >
+                                {p.proposalNumber}
                               </button>
-                            )}
-                            {canReassign ? (
-                              <AdminProposalOwnerSelect
-                                assignedTo={p.assignedTo}
-                                options={
-                                  ownerOptions.some((o) => o.id === p.assignedTo)
-                                    ? ownerOptions
-                                    : [{ id: p.assignedTo, name: p.assignedToName || "Owner" }, ...ownerOptions]
-                                }
-                                onChange={(nextId) => void changeAssignedTo(p, nextId)}
-                              />
-                            ) : (
-                              <span className="text-[11px] text-muted-foreground">{p.assignedToName || "—"}</span>
-                            )}
-                            <span className="text-xs font-semibold tabular-nums">{formatINR(proposalValueExclGst(p))}</span>
+                              {canAdminSetStatus ? (
+                                <AdminProposalStatusSelect status={p.status} onChange={(next) => setStatusDirect(p, next)} />
+                              ) : (
+                                <button type="button" className="shrink-0" onClick={() => setDetailId(p.id)}>
+                                  <ProposalStatusBadge status={p.status} />
+                                </button>
+                              )}
+                            </div>
+                            <button type="button" className="mt-1.5 w-full text-left active:opacity-80" onClick={() => setDetailId(p.id)}>
+                              <div className="flex items-start justify-between gap-3">
+                                <p className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">{companyLabel}</p>
+                                <p className="shrink-0 text-base font-semibold tabular-nums text-foreground">
+                                  {formatINR(proposalValueExclGst(p))}
+                                </p>
+                              </div>
+                              <div className="mt-0.5">
+                                <ProposalLineItemsPreview lineItems={p.lineItems} />
+                              </div>
+                              <div className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
+                                <Avatar className="h-6 w-6 shrink-0">
+                                  <AvatarFallback className="bg-primary/10 text-[9px] font-semibold text-primary">
+                                    {ownerInitials}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span className="min-w-0 truncate font-medium text-foreground/80">
+                                  {p.assignedToName || "—"}
+                                </span>
+                                <span className="shrink-0">·</span>
+                                <span className="shrink-0 tabular-nums">{createdShort}</span>
+                                {p.validUntil ? (
+                                  <>
+                                    <span className="shrink-0">·</span>
+                                    <span
+                                      className={cn(
+                                        "min-w-0 truncate",
+                                        validUntilExpired(p.validUntil, p.status) && "font-medium text-destructive",
+                                      )}
+                                    >
+                                      Valid till {formatProposalDate(p.validUntil)}
+                                    </span>
+                                  </>
+                                ) : null}
+                              </div>
+                            </button>
                           </div>
+                          {proposalActions(p, { compact: true })}
                         </div>
-                        {proposalActions(p)}
+                        {canReassign && (
+                          <div className="mt-2">
+                            <p className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">Reassign</p>
+                            <AdminProposalOwnerSelect
+                              assignedTo={p.assignedTo}
+                              options={
+                                ownerOptions.some((o) => o.id === p.assignedTo)
+                                  ? ownerOptions
+                                  : [{ id: p.assignedTo, name: p.assignedToName || "Owner" }, ...ownerOptions]
+                              }
+                              onChange={(nextId) => void changeAssignedTo(p, nextId)}
+                            />
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -1762,6 +1870,20 @@ export default function Proposals() {
           )}
         </motion.div>
       </div>
+
+      {canCreate && (
+        <button
+          type="button"
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg active:scale-95 lg:hidden"
+          aria-label="New proposal"
+          onClick={() => {
+            setEditingId(null);
+            setFormOpen(true);
+          }}
+        >
+          <Plus className="h-6 w-6" />
+        </button>
+      )}
 
       <ProposalDetailSheet
         proposal={detailProposal}

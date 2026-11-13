@@ -564,3 +564,36 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+/* Mobile CRM shell — additive; desktop layout unchanged at lg+ */
+@layer components {
+  .mobile-bottom-nav {
+    box-shadow: 0 -1px 0 hsl(var(--border));
+  }
+
+  @media (max-width: 1023px) {
+    .mobile-page {
+      max-width: 100%;
+    }
+
+    /* Progressive list density: wide tables scroll; prefer card stacks where pages opt in */
+    .mobile-stack-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .mobile-stack-cards > * {
+      border-radius: var(--radius-md);
+      border: 1px solid hsl(var(--border));
+      background: hsl(var(--card));
+      padding: 0.875rem 1rem;
+    }
+
+    /* Touch targets for icon actions in dense toolbars */
+    .mobile-page button.h-7,
+    .mobile-page button.h-8 {
+      min-height: 2.25rem;
+    }
+  }
+}

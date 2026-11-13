@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Buildesk Sales Hub</string>
+    <string name="title_activity_main">Buildesk Sales Hub</string>
+    <string name="package_name">com.buildesk.saleshub</string>
+    <string name="custom_url_scheme">com.buildesk.saleshub</string>
+</resources>

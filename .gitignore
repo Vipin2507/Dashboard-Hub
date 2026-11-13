@@ -27,3 +27,12 @@ data/app.db
 data/app.db-shm
 data/app.db-wal
 *.db
+
+# Capacitor / Android signing (never commit keys)
+*.keystore
+*.jks
+android/key.properties
+android/app/release/
+.env.android.local
+.env.capgo.local
+.capacitor/

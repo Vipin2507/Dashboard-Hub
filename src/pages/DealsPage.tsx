@@ -62,6 +62,7 @@ import {
   Loader2,
   LayoutGrid,
   List,
+  MoreHorizontal,
   type LucideIcon,
 } from "lucide-react";
 import type { Deal, Proposal } from "@/types";
@@ -475,12 +476,12 @@ function DealKpiCard({
   const isPlainInt = /^\d+$/.test(String(value).trim());
   const inner = (
     <>
-      <div className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md", iconBg)}>
+      <div className={cn("hidden h-7 w-7 shrink-0 items-center justify-center rounded-md sm:flex", iconBg)}>
         <Icon className={cn("h-3.5 w-3.5", iconColor)} />
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-        <p className="truncate text-base font-semibold tabular-nums leading-tight sm:text-lg">
+        <p className="truncate text-lg font-semibold tabular-nums leading-tight sm:text-lg">
           {isPlainInt ? <CountUp value={Number(value)} /> : value}
         </p>
         <p className="truncate text-[10px] text-muted-foreground">{sub}</p>
@@ -496,7 +497,7 @@ function DealKpiCard({
         whileHover={hoverLift}
         whileTap={tapPress}
         className={cn(
-          "card-kpi min-h-[3.25rem] w-full text-left hover:border-primary/30 sm:min-h-0",
+          "card-kpi min-h-[3.5rem] w-full text-left hover:border-primary/30 sm:min-h-0",
           active && "border-primary/40 bg-primary/5",
         )}
       >
@@ -505,7 +506,7 @@ function DealKpiCard({
     );
   }
   return (
-    <motion.div variants={staggerItem} className="card-kpi min-h-[3.25rem] w-full sm:min-h-0">
+    <motion.div variants={staggerItem} className="card-kpi min-h-[3.5rem] w-full sm:min-h-0">
       {inner}
     </motion.div>
   );
@@ -1912,79 +1913,132 @@ export default function DealsPage() {
     persistListFilters({ stageFilter: "all", statusFilter: "all", timeRangeFilter: "all" });
   };
 
+  const viewToggle = (
+    <div className="flex items-center rounded-md border border-border bg-muted/40 p-0.5">
+      <button
+        type="button"
+        title="Board"
+        onClick={() => setViewMode("kanban")}
+        className={cn(
+          "flex h-8 items-center gap-1 rounded-[5px] px-2 text-[11px] font-medium transition-colors sm:h-7 sm:px-2",
+          viewMode === "kanban" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <LayoutGrid className="h-3.5 w-3.5" />
+        <span>Board</span>
+      </button>
+      <button
+        type="button"
+        title="List"
+        onClick={() => setViewMode("list")}
+        className={cn(
+          "flex h-8 items-center gap-1 rounded-[5px] px-2 text-[11px] font-medium transition-colors sm:h-7 sm:px-2",
+          viewMode === "list" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <List className="h-3.5 w-3.5" />
+        <span>List</span>
+      </button>
+    </div>
+  );
+
   return (
     <>
-      <Topbar
-        title="Deals"
-        subtitle={smUp ? `${visible.length} in scope` : undefined}
-        actions={
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
-            <div className="flex items-center rounded-md border border-border bg-muted/40 p-0.5">
-              <button
-                type="button"
-                title="Board"
-                onClick={() => setViewMode("kanban")}
-                className={cn(
-                  "flex h-7 items-center gap-1 rounded-[5px] px-1.5 text-[11px] font-medium transition-colors sm:px-2",
-                  viewMode === "kanban" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Board</span>
-              </button>
-              <button
-                type="button"
-                title="List"
-                onClick={() => setViewMode("list")}
-                className={cn(
-                  "flex h-7 items-center gap-1 rounded-[5px] px-1.5 text-[11px] font-medium transition-colors sm:px-2",
-                  viewMode === "list" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <List className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">List</span>
-              </button>
-            </div>
-            {canUpdateDeal && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8 px-2.5 text-xs"
-                disabled={activeStatusDeals.length === 0 || bulkMarkWonMutation.isPending}
-                onClick={() => setBulkMarkWonOpen(true)}
-              >
-                <Trophy className="mr-1 h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Mark won</span>
-                {activeStatusDeals.length > 0 ? ` (${activeStatusDeals.length})` : ""}
-              </Button>
-            )}
-            {canCreate && (
-              <>
-                <Button type="button" variant="outline" size="sm" className="h-8 px-2.5 text-xs" onClick={() => setBulkImportOpen(true)}>
-                  <Upload className="mr-1 h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Import</span>
-                </Button>
+      <div className="hidden sm:block">
+        <Topbar
+          title="Deals"
+          subtitle={`${visible.length} in scope`}
+          actions={
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              {viewToggle}
+              {canUpdateDeal && (
                 <Button
                   type="button"
+                  variant="outline"
                   size="sm"
                   className="h-8 px-2.5 text-xs"
-                  onClick={() => {
-                    setSheetDeal(null);
-                    setSheetMode("create");
-                    setSheetOpen(true);
-                  }}
+                  disabled={activeStatusDeals.length === 0 || bulkMarkWonMutation.isPending}
+                  onClick={() => setBulkMarkWonOpen(true)}
                 >
-                  <Plus className="mr-1 h-3.5 w-3.5" />
-                  New
+                  <Trophy className="mr-1 h-3.5 w-3.5" />
+                  Mark won
+                  {activeStatusDeals.length > 0 ? ` (${activeStatusDeals.length})` : ""}
                 </Button>
-              </>
-            )}
-          </div>
-        }
-      />
+              )}
+              {canCreate && (
+                <>
+                  <Button type="button" variant="outline" size="sm" className="h-8 px-2.5 text-xs" onClick={() => setBulkImportOpen(true)}>
+                    <Upload className="mr-1 h-3.5 w-3.5" />
+                    Import
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-8 px-2.5 text-xs"
+                    onClick={() => {
+                      setSheetDeal(null);
+                      setSheetMode("create");
+                      setSheetOpen(true);
+                    }}
+                  >
+                    <Plus className="mr-1 h-3.5 w-3.5" />
+                    New
+                  </Button>
+                </>
+              )}
+            </div>
+          }
+        />
+      </div>
 
-      <div className="space-y-2.5">
+      {/* Phone: shell title covers “Deals” — keep view toggle + primary actions only */}
+      <div className="mb-2 flex items-center gap-1.5 sm:hidden">
+        {viewToggle}
+        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{visible.length} in scope</span>
+        {(canUpdateDeal || canCreate) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="sm" className="h-8 w-8 shrink-0 p-0" aria-label="More actions">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {canUpdateDeal && (
+                <DropdownMenuItem
+                  disabled={activeStatusDeals.length === 0 || bulkMarkWonMutation.isPending}
+                  onSelect={() => setBulkMarkWonOpen(true)}
+                >
+                  <Trophy className="mr-2 h-4 w-4" />
+                  Mark won{activeStatusDeals.length > 0 ? ` (${activeStatusDeals.length})` : ""}
+                </DropdownMenuItem>
+              )}
+              {canCreate && (
+                <DropdownMenuItem onSelect={() => setBulkImportOpen(true)}>
+                  <Upload className="mr-2 h-4 w-4" />
+                  Import
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        {canCreate && (
+          <Button
+            type="button"
+            size="sm"
+            className="h-8 shrink-0 px-2.5 text-xs"
+            onClick={() => {
+              setSheetDeal(null);
+              setSheetMode("create");
+              setSheetOpen(true);
+            }}
+          >
+            <Plus className="mr-1 h-3.5 w-3.5" />
+            New
+          </Button>
+        )}
+      </div>
+
+      <div className="space-y-2 sm:space-y-2.5">
         {dealsQuery.isLoading && (
           <p className="flex items-center gap-2 text-[11px] text-muted-foreground">
             <Loader2 className="h-3 w-3 animate-spin" /> Syncing deals
@@ -1995,6 +2049,7 @@ export default function DealsPage() {
           title="Filters"
           storageKey="ui:deals:filtersOpen"
           defaultOpen={smUp}
+          className="max-sm:rounded-xl"
           headerActions={
             hasActiveAppliedFilters ? (
               <div className="scrollbar-none flex min-w-0 flex-wrap items-center justify-end gap-1 overflow-x-auto">
@@ -2222,20 +2277,47 @@ export default function DealsPage() {
             active={statusFilter === "Closed/Won" && timeRangeFilter === "this_month"}
             onClick={() => applyStatusKpi("Closed/Won")}
           />
+          {/* Desktop/tablet: stage KPIs stay in the same grid from sm up */}
           {DASHBOARD_STAGES.map((stageKey) => {
             const sv = DEAL_STAGE_VISUAL.find((s) => s.key === stageKey);
             return (
-              <DealKpiCard
-                key={stageKey}
-                label={sv?.label ?? stageKey}
-                value={String(stageCounts[stageKey] ?? 0)}
-                sub={formatINR(stageValues[stageKey] ?? 0)}
-                icon={CheckCircle2}
-                iconColor="text-muted-foreground"
-                iconBg="bg-muted"
-                active={stageFilter === stageKey}
-                onClick={() => applyStageKpi(stageKey)}
-              />
+              <div key={stageKey} className="hidden sm:contents">
+                <DealKpiCard
+                  label={sv?.label ?? stageKey}
+                  value={String(stageCounts[stageKey] ?? 0)}
+                  sub={formatINR(stageValues[stageKey] ?? 0)}
+                  icon={CheckCircle2}
+                  iconColor="text-muted-foreground"
+                  iconBg="bg-muted"
+                  active={stageFilter === stageKey}
+                  onClick={() => applyStageKpi(stageKey)}
+                />
+              </div>
+            );
+          })}
+        </motion.div>
+        {/* Phone: stage KPIs as horizontal snap strip */}
+        <motion.div
+          variants={staggerContainer}
+          initial="initial"
+          animate="animate"
+          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 scrollbar-none sm:hidden"
+        >
+          {DASHBOARD_STAGES.map((stageKey) => {
+            const sv = DEAL_STAGE_VISUAL.find((s) => s.key === stageKey);
+            return (
+              <div key={stageKey} className="min-w-[42%] shrink-0">
+                <DealKpiCard
+                  label={sv?.label ?? stageKey}
+                  value={String(stageCounts[stageKey] ?? 0)}
+                  sub={formatINR(stageValues[stageKey] ?? 0)}
+                  icon={CheckCircle2}
+                  iconColor="text-muted-foreground"
+                  iconBg="bg-muted"
+                  active={stageFilter === stageKey}
+                  onClick={() => applyStageKpi(stageKey)}
+                />
+              </div>
             );
           })}
         </motion.div>
@@ -2260,6 +2342,11 @@ export default function DealsPage() {
                     </span>
                   </div>
                   <div className="space-y-2">
+                    {visible.filter((d) => normalizeDealStage(d.stage) === stage).length === 0 ? (
+                      <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-[11px] text-muted-foreground">
+                        No deals in this stage
+                      </p>
+                    ) : null}
                     {visible
                       .filter((d) => normalizeDealStage(d.stage) === stage)
                       .map((deal) => {
@@ -2328,7 +2415,31 @@ export default function DealsPage() {
           <div className="card-soft overflow-hidden">
             {!smUp ? (
               listItems.length === 0 ? (
-                <p className="px-4 py-12 text-center text-sm text-muted-foreground">No deals match your filters</p>
+                <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+                  <p className="text-sm text-muted-foreground">No deals match your filters</p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {hasActiveAppliedFilters && (
+                      <Button type="button" variant="outline" size="sm" className="h-8 text-xs" onClick={clearFilters}>
+                        Clear filters
+                      </Button>
+                    )}
+                    {canCreate && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-8 text-xs"
+                        onClick={() => {
+                          setSheetDeal(null);
+                          setSheetMode("create");
+                          setSheetOpen(true);
+                        }}
+                      >
+                        <Plus className="mr-1 h-3.5 w-3.5" />
+                        New deal
+                      </Button>
+                    )}
+                  </div>
+                </div>
               ) : (
                 <div className="divide-y divide-border">
                   {listItems.map((deal) => {
@@ -2337,27 +2448,64 @@ export default function DealsPage() {
                     const st = normalizeDealStatusKey(deal.dealStatus, deal.invoiceStatus);
                     const p = deal.proposalId ? proposals.find((x) => x.id === deal.proposalId) : undefined;
                     const fin = deriveDealFinanceFromEstimateOrProposal(deal, p);
+                    const ownerName = users.find((u) => u.id === deal.ownerUserId)?.name ?? "—";
+                    const dealDate = getDealDateForFilter(deal) || getDealDate(deal);
                     return (
-                      <div key={deal.id} className="flex items-start gap-2 px-2.5 py-2.5">
-                        <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openDeal(deal)}>
-                          <p className="truncate text-sm font-semibold text-primary">
-                            {deal.invoiceNumber ?? dealDisplayId(deal)}
-                          </p>
-                          <p className="truncate text-sm font-medium">{comp}</p>
-                          <p className="truncate text-[11px] text-muted-foreground">{deal.name}</p>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                            <StatusPill tone={dealStatusTone(st)} className="whitespace-nowrap">
+                      <div key={deal.id} className="flex items-start gap-2 px-3 py-3">
+                        <button type="button" className="min-w-0 flex-1 text-left active:opacity-80" onClick={() => openDeal(deal)}>
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="truncate text-sm font-semibold text-primary">
+                              {deal.invoiceNumber ?? dealDisplayId(deal)}
+                            </p>
+                            <StatusPill tone={dealStatusTone(st)} className="shrink-0 whitespace-nowrap">
                               {dealStatusLabel(st)}
                             </StatusPill>
-                            <span className="text-xs font-semibold tabular-nums">
-                              {formatINRAmount(fin.totalAmount ?? deal.value)}
-                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-sm font-medium text-foreground">{comp}</p>
+                          <p className="truncate text-[11px] text-muted-foreground">{deal.name}</p>
+                          <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+                            <div className="min-w-0">
+                              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Value</p>
+                              <p className="truncate text-xs font-semibold tabular-nums">
+                                {formatINRAmount(fin.totalAmount ?? deal.value)}
+                              </p>
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Stage</p>
+                              <DealStageBadge stage={deal.stage} />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Owner</p>
+                              <p className="truncate text-xs">{ownerName}</p>
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                                {deal.nextFollowUpDate ? "Follow-up" : "Deal date"}
+                              </p>
+                              <p
+                                className={cn(
+                                  "truncate text-xs",
+                                  deal.nextFollowUpDate && isFollowUpOverdue(deal.nextFollowUpDate) && "font-medium text-destructive",
+                                )}
+                              >
+                                {deal.nextFollowUpDate
+                                  ? formatDealListDate(deal.nextFollowUpDate)
+                                  : dealDate
+                                    ? formatDealListDate(dealDate)
+                                    : "—"}
+                              </p>
+                            </div>
                           </div>
                         </button>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="sm" className="h-7 shrink-0 px-2 text-[11px]">
-                              Actions
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-9 w-9 shrink-0 p-0 text-muted-foreground"
+                              aria-label="Deal actions"
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" sideOffset={6} className="max-h-[min(70vh,24rem)] min-w-[220px] overflow-y-auto">
@@ -2791,7 +2939,30 @@ export default function DealsPage() {
                 <h3 className="text-sm font-semibold text-foreground">Deleted records</h3>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">Visible to Super Admin only. Rows stay in the database for audit.</p>
               </div>
-              <div className="overflow-x-auto p-3 sm:p-4">
+              <div className="divide-y divide-border sm:hidden">
+                {deletedDealsInScope.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className="flex w-full items-start justify-between gap-3 px-3 py-3 text-left active:bg-muted/40"
+                    onClick={() => {
+                      setSheetDeal(d);
+                      setSheetMode("view");
+                      setSheetOpen(true);
+                    }}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-xs text-primary">{d.id}</p>
+                      <p className="truncate text-sm font-medium">{d.name}</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        {formatShortDate(d.deletedAt)} · {d.deletedByName ?? "—"}
+                      </p>
+                    </div>
+                    <Eye className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                  </button>
+                ))}
+              </div>
+              <div className="hidden overflow-x-auto p-3 sm:block sm:p-4">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -2887,7 +3058,7 @@ export default function DealsPage() {
                   disabled={sheetMode === "view"}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>Customer *</Label>
                   <Select value={customerId} onValueChange={setCustomerId} disabled={sheetMode === "view"}>
@@ -2918,7 +3089,7 @@ export default function DealsPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2 col-span-2">
+                <div className="space-y-2 sm:col-span-2">
                   <Label>Sales stage *</Label>
                   <Input
                     value={stage}
@@ -2980,7 +3151,7 @@ export default function DealsPage() {
                   <Label>Expected close date</Label>
                   <Datepicker
                     select="single"
-                    touchUi={false}
+                    touchUi={!smUp}
                     inputComponent="input"
                     inputProps={{
                       placeholder: "Select…",
@@ -2995,7 +3166,7 @@ export default function DealsPage() {
                   <Label>Next follow-up date</Label>
                   <Datepicker
                     select="single"
-                    touchUi={false}
+                    touchUi={!smUp}
                     inputComponent="input"
                     inputProps={{
                       placeholder: "Select…",
@@ -3046,7 +3217,7 @@ export default function DealsPage() {
                         </span>
                       )}
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label>Amount without tax (₹)</Label>
                       <Input

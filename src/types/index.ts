@@ -15,7 +15,8 @@ export type Module =
   | 'inventory'
   | 'payments'
   | 'data_control_center'
-  | 'executive_performance';
+  | 'executive_performance'
+  | 'analytics_api';
 
 export type Scope = 'ALL' | 'REGION' | 'TEAM' | 'GROUP' | 'SELF' | 'NONE';
 

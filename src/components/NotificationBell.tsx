@@ -215,10 +215,16 @@ export function NotificationBell() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" className="relative h-9 w-9 p-0" type="button" aria-label="Notifications">
-          <Bell className="h-4 w-4" />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="relative h-10 w-10 p-0 sm:h-9 sm:w-9"
+          type="button"
+          aria-label="Notifications"
+        >
+          <Bell className="h-5 w-5 sm:h-4 sm:w-4" />
           {unreadCount > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-0.5 text-[10px] font-bold text-destructive-foreground">
+            <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-0.5 text-[10px] font-bold text-destructive-foreground sm:right-0.5 sm:top-0.5">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}

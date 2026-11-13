@@ -673,3 +673,16 @@ CREATE TABLE IF NOT EXISTS renewal_reminder_settings (
   data TEXT NOT NULL,
   updatedAt TEXT NOT NULL
 );
+
+-- Shareable read-only API keys for external analytics (/api/analytics/v1)
+CREATE TABLE IF NOT EXISTS analytics_api_keys (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  keyPrefix TEXT NOT NULL,
+  keyHash TEXT NOT NULL UNIQUE,
+  createdAt TEXT NOT NULL,
+  createdByUserId TEXT,
+  createdByName TEXT,
+  lastUsedAt TEXT,
+  revokedAt TEXT
+);

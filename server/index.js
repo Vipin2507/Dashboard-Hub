@@ -15,6 +15,7 @@ import { registerExecutivePerformanceApi } from "./executivePerformanceApi.js";
 import { registerGroupsApi } from "./groupsApi.js";
 import { registerSalesTargetsApi } from "./salesTargetsApi.js";
 import { registerOutboundJobs } from "./outboundJobs.js";
+import { registerAnalyticsApi } from "./analyticsApi.js";
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -2592,6 +2593,7 @@ registerGroupsApi(app, { db, broadcast });
 registerExecutivePerformanceApi(app, db);
 registerSalesTargetsApi(app, db, { makeId });
 registerOutboundJobs(app, { db, broadcast });
+registerAnalyticsApi(app, db);
 
 server.on("error", (err) => {
   if (err && err.code === "EADDRINUSE") {

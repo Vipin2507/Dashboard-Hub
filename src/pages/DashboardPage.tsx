@@ -162,23 +162,28 @@ function DashboardKpiCard({
 }: DashboardKpiCardProps) {
   const isPlainInt = /^\d+$/.test(String(value).trim());
 
+  const valueClass = cn(
+    'truncate text-lg font-semibold tabular-nums leading-tight sm:text-lg',
+    badge === 'amber' && 'text-warning',
+    badge === 'red' && 'text-destructive',
+    badge === 'orange' && 'text-warning',
+  );
+
   const inner = (
     <>
-      <div className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-md', iconBg)}>
+      <div className={cn('hidden h-7 w-7 shrink-0 items-center justify-center rounded-md sm:flex', iconBg)}>
         <Icon className={cn('h-3.5 w-3.5', iconColor)} />
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-        <p className="truncate text-base font-semibold tabular-nums leading-tight sm:text-lg">
-          {isPlainInt ? <CountUp value={Number(value)} /> : value}
-        </p>
+        <p className={valueClass}>{isPlainInt ? <CountUp value={Number(value)} /> : value}</p>
         <p className="truncate text-[10px] text-muted-foreground">{sub}</p>
       </div>
-      {onClick && <ChevronRight className="hidden h-3.5 w-3.5 shrink-0 text-muted-foreground sm:block" />}
+      {onClick && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-60 sm:opacity-100" />}
       {badge && (
         <span
           className={cn(
-            'h-1.5 w-1.5 shrink-0 rounded-full',
+            'hidden h-1.5 w-1.5 shrink-0 rounded-full sm:block',
             badge === 'amber' && 'bg-warning',
             badge === 'red' && 'bg-destructive',
             badge === 'orange' && 'bg-warning',
@@ -196,7 +201,7 @@ function DashboardKpiCard({
         variants={staggerItem}
         whileHover={hoverLift}
         whileTap={tapPress}
-        className="card-kpi min-h-[3.25rem] w-full text-left hover:border-primary/30 sm:min-h-0"
+        className="card-kpi min-h-[3.5rem] w-full text-left hover:border-primary/30 sm:min-h-0"
       >
         {inner}
       </motion.button>
@@ -954,43 +959,68 @@ export default function DashboardPage() {
 
   return (
     <>
-      <Topbar
-        title="Dashboard"
-        subtitle={smUp ? "Pipeline, licenses, and revenue." : undefined}
-        actions={
-          <div className="flex items-center gap-1.5">
+      {/* Desktop / tablet: full page chrome. Mobile: title is covered by bottom nav — slim status row only. */}
+      <div className="hidden sm:block">
+        <Topbar
+          title="Dashboard"
+          subtitle={smUp ? 'Pipeline, licenses, and revenue.' : undefined}
+          actions={
             <div className="flex items-center gap-1.5">
-              <span className={cn("h-1.5 w-1.5 rounded-full", live.connected ? "bg-success" : "bg-muted-foreground/40")} />
-              <span className="text-[11px] text-muted-foreground">{live.connected ? "Live" : "Off"}</span>
-              {live.lastUpdatedAt && (
-                <span className="hidden text-[11px] text-muted-foreground md:inline">
-                  {formatDistanceToNow(new Date(live.lastUpdatedAt), { addSuffix: true })}
-                </span>
-              )}
+              <div className="flex items-center gap-1.5">
+                <span className={cn('h-1.5 w-1.5 rounded-full', live.connected ? 'bg-success' : 'bg-muted-foreground/40')} />
+                <span className="text-[11px] text-muted-foreground">{live.connected ? 'Live' : 'Off'}</span>
+                {live.lastUpdatedAt && (
+                  <span className="hidden text-[11px] text-muted-foreground md:inline">
+                    {formatDistanceToNow(new Date(live.lastUpdatedAt), { addSuffix: true })}
+                  </span>
+                )}
+              </div>
+              <label className="flex items-center gap-1.5">
+                <span className="text-[11px] text-muted-foreground">Guidance</span>
+                <Switch
+                  checked={guidanceMode}
+                  onCheckedChange={(v) => {
+                    setGuidanceMode(v);
+                    try {
+                      localStorage.setItem(guidanceKey, v ? '1' : '0');
+                    } catch {
+                      /* ignore */
+                    }
+                  }}
+                  aria-label="Guidance mode"
+                />
+              </label>
             </div>
-            <label className="flex items-center gap-1.5">
-              <span className="hidden text-[11px] text-muted-foreground sm:inline">Guidance</span>
-              <Switch
-                checked={guidanceMode}
-                onCheckedChange={(v) => {
-                  setGuidanceMode(v);
-                  try {
-                    localStorage.setItem(guidanceKey, v ? '1' : '0');
-                  } catch {
-                    /* ignore */
-                  }
-                }}
-                aria-label="Guidance mode"
-              />
-            </label>
-          </div>
-        }
-      />
-      <div className="space-y-2.5">
+          }
+        />
+      </div>
+      <div className="mb-2 flex h-8 items-center justify-between gap-3 sm:hidden">
+        <div className="flex min-h-8 items-center gap-1.5">
+          <span className={cn('h-2 w-2 rounded-full', live.connected ? 'bg-success' : 'bg-muted-foreground/40')} />
+          <span className="text-xs text-muted-foreground">{live.connected ? 'Live' : 'Offline'}</span>
+        </div>
+        <label className="flex min-h-8 items-center gap-2">
+          <span className="text-xs text-muted-foreground">Guidance</span>
+          <Switch
+            checked={guidanceMode}
+            onCheckedChange={(v) => {
+              setGuidanceMode(v);
+              try {
+                localStorage.setItem(guidanceKey, v ? '1' : '0');
+              } catch {
+                /* ignore */
+              }
+            }}
+            aria-label="Guidance mode"
+          />
+        </label>
+      </div>
+      <div className="space-y-2 sm:space-y-2.5">
         <FilterPanel
           title="Filters"
           storageKey="ui:dashboard:filtersOpen"
           defaultOpen={smUp}
+          className="max-sm:rounded-xl"
           headerActions={
             hasActiveAppliedFilters ? (
               <div className="scrollbar-none flex min-w-0 flex-wrap items-center justify-end gap-1 overflow-x-auto">
@@ -1169,24 +1199,26 @@ export default function DashboardPage() {
             />
           ))}
         </motion.div>
+        {/* Attention KPIs: horizontal snap strip on phones to cut vertical scroll */}
         <motion.div
           variants={staggerContainer}
           initial="initial"
           animate="animate"
-          className="grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-4"
+          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 sm:gap-2 lg:grid-cols-4"
         >
           {kpiRow2.map((s) => (
-            <DashboardKpiCard
-              key={s.label}
-              label={s.label}
-              value={s.value}
-              sub={s.sub}
-              icon={s.icon}
-              iconColor={s.color}
-              iconBg={s.iconBg}
-              badge={s.badge}
-              onClick={() => openKpiPreview(s.label)}
-            />
+            <div key={s.label} className="min-w-[42%] shrink-0 sm:min-w-0 sm:shrink">
+              <DashboardKpiCard
+                label={s.label}
+                value={s.value}
+                sub={s.sub}
+                icon={s.icon}
+                iconColor={s.color}
+                iconBg={s.iconBg}
+                badge={s.badge}
+                onClick={() => openKpiPreview(s.label)}
+              />
+            </div>
           ))}
         </motion.div>
 
@@ -1196,17 +1228,17 @@ export default function DashboardPage() {
           animate="animate"
           className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4"
         >
-          <motion.div variants={staggerItem} className="card-soft flex min-w-0 flex-col p-2.5">
+          <motion.div variants={staggerItem} className="card-soft order-2 flex min-w-0 flex-col p-2.5 sm:order-none">
             <p className="typo-section-title">Customer mix</p>
-            <div className="relative mx-auto mt-1 h-[8.5rem] w-[8.5rem] sm:h-[7.25rem] sm:w-[7.25rem]">
+            <div className="relative mx-auto mt-1 h-[7.5rem] w-[7.5rem] sm:h-[7.25rem] sm:w-[7.25rem]">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={customerStatusSlices.length ? customerStatusSlices : customerStatusData}
                     cx="50%"
                     cy="50%"
-                    innerRadius={smUp ? 34 : 40}
-                    outerRadius={smUp ? 50 : 58}
+                    innerRadius={smUp ? 34 : 36}
+                    outerRadius={smUp ? 50 : 52}
                     paddingAngle={2}
                     dataKey="value"
                     nameKey="name"
@@ -1252,9 +1284,9 @@ export default function DashboardPage() {
             </div>
           </motion.div>
 
-          <motion.div variants={staggerItem} className="card-soft flex min-w-0 flex-col p-2.5">
+          <motion.div variants={staggerItem} className="card-soft order-3 flex min-w-0 flex-col p-2.5 sm:order-none">
             <p className="typo-section-title">Revenue</p>
-            <div className="mt-1 h-40 min-w-0 flex-1 sm:h-32">
+            <div className="mt-1 h-36 min-w-0 flex-1 sm:h-32">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={monthlyRevenueData} margin={{ top: 4, right: 2, bottom: 0, left: -12 }}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" vertical={false} />
@@ -1280,9 +1312,9 @@ export default function DashboardPage() {
             </div>
           </motion.div>
 
-          <motion.div variants={staggerItem} className="card-soft flex min-w-0 flex-col p-2.5">
+          <motion.div variants={staggerItem} className="card-soft order-1 flex min-w-0 flex-col p-2.5 sm:order-none">
             <p className="typo-section-title">Pipeline</p>
-            <div className="mt-1 h-40 min-w-0 flex-1 sm:h-32">
+            <div className="mt-1 h-36 min-w-0 flex-1 sm:h-32">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   layout="vertical"
@@ -1317,18 +1349,18 @@ export default function DashboardPage() {
             </div>
           </motion.div>
 
-          <motion.div variants={staggerItem} className="card-soft flex min-h-[12rem] min-w-0 flex-col p-0 sm:min-h-[13.5rem]">
+          <motion.div variants={staggerItem} className="card-soft order-4 flex min-h-[10.5rem] min-w-0 flex-col p-0 sm:order-none sm:min-h-[13.5rem]">
             <div className="flex items-center justify-between border-b border-border px-2.5 py-2">
               <p className="typo-section-title">Activity</p>
               <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px]" onClick={() => navigate('/customers')}>
                 All
               </Button>
             </div>
-            <div className="max-h-56 flex-1 space-y-1.5 overflow-y-auto p-2 sm:max-h-none">
+            <div className="max-h-44 flex-1 space-y-1.5 overflow-y-auto p-2 sm:max-h-none">
               {recentActivity.length === 0 ? (
                 <p className="px-1 py-6 text-center text-[11px] text-muted-foreground">No activity in range</p>
               ) : (
-                recentActivity.slice(0, 6).map((a) => (
+                recentActivity.slice(0, smUp ? 6 : 4).map((a) => (
                   <div key={a.id} className="flex items-start gap-1.5">
                     <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                     <div className="min-w-0">
@@ -1408,16 +1440,19 @@ export default function DashboardPage() {
                   <button
                     key={p.id}
                     type="button"
-                    className="flex w-full items-start justify-between gap-3 px-2.5 py-2.5 text-left hover:bg-muted/30"
+                    className="flex w-full items-start justify-between gap-3 px-3 py-3 text-left active:bg-muted/40 hover:bg-muted/30"
                     onClick={() => navigate('/proposals', { state: { detailId: p.id } })}
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-primary">{p.proposalNumber}</p>
-                      <p className="truncate text-[11px] text-muted-foreground">{p.customerName}</p>
+                      <p className="truncate text-xs text-foreground/80">{p.customerName}</p>
+                      <p className="mt-0.5 text-[10px] text-muted-foreground">
+                        {new Date(p.updatedAt).toLocaleDateString('en-IN')}
+                      </p>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-xs font-semibold tabular-nums">{formatINR(p.finalQuoteValue ?? p.grandTotal)}</p>
-                      <Badge variant="outline" className="mt-0.5 text-[10px]">
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <p className="text-sm font-semibold tabular-nums">{formatINR(p.finalQuoteValue ?? p.grandTotal)}</p>
+                      <Badge variant="outline" className="text-[10px]">
                         {p.status.replace(/_/g, ' ')}
                       </Badge>
                     </div>
@@ -1450,39 +1485,54 @@ export default function DashboardPage() {
               </Button>
             </div>
             {teamPerformance.length ? (
-              <div className="scrollbar-soft overflow-x-auto">
-                <Table responsiveShell={false}>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Executive</TableHead>
-                      <TableHead className="hidden text-right sm:table-cell">Proposals</TableHead>
-                      <TableHead className="hidden text-right md:table-cell">Pending</TableHead>
-                      <TableHead className="hidden text-right md:table-cell">Approved</TableHead>
-                      <TableHead className="hidden text-right lg:table-cell">Negotiation</TableHead>
-                      <TableHead className="hidden text-right lg:table-cell">Cold</TableHead>
-                      <TableHead className="text-right">Won</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {teamPerformance.map((r) => (
-                      <TableRow key={r.userId}>
-                        <TableCell className="max-w-[10rem] sm:max-w-none">
-                          <span className="block truncate">{r.name}</span>
-                          <div className="text-[10px] text-muted-foreground sm:hidden">
-                            {r.proposalCount} proposals · {r.dealsWonCount} won
-                          </div>
-                        </TableCell>
-                        <TableCell className="hidden text-right tabular-nums sm:table-cell">{r.proposalCount}</TableCell>
-                        <TableCell className="hidden text-right tabular-nums md:table-cell">{r.approvalPending}</TableCell>
-                        <TableCell className="hidden text-right tabular-nums md:table-cell">{r.approved}</TableCell>
-                        <TableCell className="hidden text-right tabular-nums lg:table-cell">{r.negotiation}</TableCell>
-                        <TableCell className="hidden text-right tabular-nums lg:table-cell">{r.cold}</TableCell>
-                        <TableCell className="whitespace-nowrap text-right tabular-nums">{formatINR(r.dealsWonValue)}</TableCell>
+              <>
+                <div className="divide-y divide-border sm:hidden">
+                  {teamPerformance.map((r) => (
+                    <div key={r.userId} className="flex items-start justify-between gap-3 px-3 py-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{r.name}</p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          {r.proposalCount} proposals · {r.approvalPending} pending · {r.approved} approved
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-sm font-semibold tabular-nums">{formatINR(r.dealsWonValue)}</p>
+                        <p className="text-[10px] text-muted-foreground">{r.dealsWonCount} won</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="scrollbar-soft hidden overflow-x-auto sm:block">
+                  <Table responsiveShell={false}>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Executive</TableHead>
+                        <TableHead className="text-right">Proposals</TableHead>
+                        <TableHead className="hidden text-right md:table-cell">Pending</TableHead>
+                        <TableHead className="hidden text-right md:table-cell">Approved</TableHead>
+                        <TableHead className="hidden text-right lg:table-cell">Negotiation</TableHead>
+                        <TableHead className="hidden text-right lg:table-cell">Cold</TableHead>
+                        <TableHead className="text-right">Won</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                    </TableHeader>
+                    <TableBody>
+                      {teamPerformance.map((r) => (
+                        <TableRow key={r.userId}>
+                          <TableCell className="max-w-[10rem] sm:max-w-none">
+                            <span className="block truncate">{r.name}</span>
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">{r.proposalCount}</TableCell>
+                          <TableCell className="hidden text-right tabular-nums md:table-cell">{r.approvalPending}</TableCell>
+                          <TableCell className="hidden text-right tabular-nums md:table-cell">{r.approved}</TableCell>
+                          <TableCell className="hidden text-right tabular-nums lg:table-cell">{r.negotiation}</TableCell>
+                          <TableCell className="hidden text-right tabular-nums lg:table-cell">{r.cold}</TableCell>
+                          <TableCell className="whitespace-nowrap text-right tabular-nums">{formatINR(r.dealsWonValue)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
             ) : (
               <p className="px-2.5 py-6 text-center text-xs text-muted-foreground">No sales reps in scope</p>
             )}

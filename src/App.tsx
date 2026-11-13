@@ -20,6 +20,7 @@ import Inventory from "@/pages/Inventory";
 import Payments from "@/pages/Payments";
 import Automation from "@/pages/Automation";
 import DataControlCenterPage from "@/pages/DataControlCenterPage";
+import AnalyticsApiPage from "@/pages/AnalyticsApiPage";
 import ExecutivePerformancePage from "@/pages/ExecutivePerformancePage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
@@ -170,6 +171,7 @@ const App = () => (
             <Route path="/automation" element={<Automation />} />
             <Route path="/admin/data-control" element={<DataControlCenterPage />} />
             <Route path="/admin/executive-performance" element={<ExecutivePerformancePage />} />
+            <Route path="/admin/analytics-api" element={<AnalyticsApiPage />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFound />} />

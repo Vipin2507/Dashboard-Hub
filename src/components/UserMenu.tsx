@@ -27,11 +27,15 @@ import {
 } from '@/components/ui/select';
 import { useAppStore } from '@/store/useAppStore';
 import { ROLE_LABELS } from '@/types';
-import { ChevronDown, Eye, EyeOff, LogOut, User, UserPen } from 'lucide-react';
+import { useAIAssistant } from '@/components/AIAssistantSidebar';
+import { Bot, ChevronDown, Eye, EyeOff, LogOut, Moon, RefreshCw, Sun, User, UserPen } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { dialogSmMaxMd } from '@/lib/dialogLayout';
+import { checkForLiveUpdate, getInstalledBundleInfo } from '@/lib/liveUpdates';
+import { isNativePlatform } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 
 const GUEST_ID = '__guest__';
@@ -47,6 +51,9 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
   const updateUserContactInfo = useAppStore((s) => s.updateUserContactInfo);
   const updateUserAssignment = useAppStore((s) => s.updateUserAssignment);
   const navigate = useNavigate();
+  const { theme, setTheme, resolvedTheme } = useTheme();
+  const ai = useAIAssistant();
+  const isDark = (theme === 'system' ? resolvedTheme : theme) === 'dark';
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [name, setName] = useState('');
@@ -61,9 +68,28 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
   const [showNextPwd, setShowNextPwd] = useState(false);
   const [showConfirmPwd, setShowConfirmPwd] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [updateBusy, setUpdateBusy] = useState(false);
+  const [bundleVersion, setBundleVersion] = useState('');
 
   const profileUser = users.find((u) => u.id === me.id);
   const canEditProfile = Boolean(authUserId && me.id !== GUEST_ID && profileUser);
+
+  useEffect(() => {
+    void getInstalledBundleInfo().then((info) => setBundleVersion(info.version));
+  }, []);
+
+  const handleCheckUpdates = async () => {
+    setUpdateBusy(true);
+    try {
+      const result = await checkForLiveUpdate();
+      if (result.updated) toast.success(result.message);
+      else toast.message(result.message);
+      const info = await getInstalledBundleInfo();
+      setBundleVersion(info.version);
+    } finally {
+      setUpdateBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -150,14 +176,57 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
           <Button
             variant="ghost"
             size="sm"
-            className="h-11 gap-1 px-2 text-muted-foreground sm:h-9"
-            aria-label="Account menu"
+            className={cn(
+              'max-w-[9.5rem] text-muted-foreground sm:max-w-none',
+              compact ? 'h-10 gap-1.5 px-2 sm:h-9' : 'h-9 gap-1 px-2',
+            )}
+            aria-label={`Account menu${me.name ? `, ${me.name}` : ''}`}
           >
-            <User className="h-4 w-4 shrink-0" />
+            <User className="h-5 w-5 shrink-0 sm:h-4 sm:w-4" />
+            <span className="min-w-0 truncate text-xs font-medium text-foreground sm:text-sm">
+              {me.name?.trim() || 'Account'}
+            </span>
             <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuContent align="end" className="w-56">
+          <div className="flex items-center gap-2.5 px-2 py-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <User className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-foreground">{me.name?.trim() || 'Account'}</p>
+              <p className="truncate text-[11px] text-muted-foreground">{ROLE_LABELS[me.role]}</p>
+            </div>
+          </div>
+          <DropdownMenuSeparator />
+          {/* Phone-only: theme + AI moved out of the crowded top bar */}
+          <div className="sm:hidden">
+            <DropdownMenuItem
+              onSelect={() => {
+                setTheme(isDark ? 'light' : 'dark');
+              }}
+            >
+              {isDark ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+              {isDark ? 'Light theme' : 'Dark theme'}
+            </DropdownMenuItem>
+            {ai ? (
+              <DropdownMenuItem
+                onSelect={() => {
+                  ai.setOpen(true);
+                }}
+              >
+                <Bot className="mr-2 h-4 w-4" />
+                AI assistant
+                {ai.alertCount > 0 ? (
+                  <Badge variant="destructive" className="ml-auto h-5 min-w-5 justify-center px-1 text-[10px]">
+                    {ai.alertCount > 9 ? '9+' : ai.alertCount}
+                  </Badge>
+                ) : null}
+              </DropdownMenuItem>
+            ) : null}
+            <DropdownMenuSeparator />
+          </div>
           {canEditProfile && (
             <DropdownMenuItem
               onSelect={() => {
@@ -169,6 +238,23 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
             </DropdownMenuItem>
           )}
           {canEditProfile && <DropdownMenuSeparator />}
+          <DropdownMenuItem
+            disabled={updateBusy}
+            onSelect={(e) => {
+              e.preventDefault();
+              void handleCheckUpdates();
+            }}
+          >
+            <RefreshCw className={cn('mr-2 h-4 w-4', updateBusy && 'animate-spin')} />
+            {updateBusy ? 'Checking…' : 'Check for updates'}
+          </DropdownMenuItem>
+          {bundleVersion ? (
+            <div className="px-2 py-1.5 text-[10px] text-muted-foreground">
+              Web bundle {bundleVersion}
+              {isNativePlatform() ? ' · Android' : ' · Web'}
+            </div>
+          ) : null}
+          <DropdownMenuSeparator />
           <DropdownMenuItem
             onSelect={() => {
               logout();

@@ -519,7 +519,7 @@ export function RenewalSubscriptionTracker() {
   ];
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2 sm:space-y-2.5">
       <div className="flex flex-wrap items-center justify-end gap-1.5">
         <Button
           type="button"
@@ -540,7 +540,8 @@ export function RenewalSubscriptionTracker() {
         )}
         <Button type="button" size="sm" className="h-8 px-2.5 text-xs" onClick={() => setBulkConfirmOpen(true)}>
           <Send className="mr-1 h-3.5 w-3.5" />
-          Send all
+          <span className="sm:hidden">Send</span>
+          <span className="hidden sm:inline">Send all</span>
         </Button>
       </div>
 
@@ -560,16 +561,16 @@ export function RenewalSubscriptionTracker() {
                 setBarFilter("all");
               }}
               className={cn(
-                "card-kpi min-h-[3.25rem] w-full text-left hover:border-primary/30 sm:min-h-0",
+                "card-kpi min-h-[3.5rem] w-full text-left hover:border-primary/30 sm:min-h-0",
                 active && "border-primary/40 bg-primary/5",
               )}
             >
-              <div className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md", kpi.iconBg)}>
+              <div className={cn("hidden h-7 w-7 shrink-0 items-center justify-center rounded-md sm:flex", kpi.iconBg)}>
                 <Icon className={cn("h-3.5 w-3.5", kpi.iconColor)} />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{kpi.label}</p>
-                <p className="truncate text-base font-semibold tabular-nums leading-tight sm:text-lg">
+                <p className="truncate text-lg font-semibold tabular-nums leading-tight sm:text-lg">
                   {trackerQuery.isLoading ? "—" : <CountUp value={kpi.value} />}
                 </p>
                 <p className="truncate text-[10px] text-muted-foreground">{kpi.sub}</p>
@@ -624,7 +625,7 @@ export function RenewalSubscriptionTracker() {
         ) : !smUp ? (
           <div className="divide-y divide-border">
             {filteredRows.map((row) => (
-              <div key={row.id} className="space-y-2 px-2.5 py-2.5">
+              <div key={row.id} className="space-y-2 px-3 py-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link to={`/customers/${row.customerId}`} className="truncate text-sm font-medium text-primary hover:underline">
@@ -848,12 +849,12 @@ export function RenewalSubscriptionTracker() {
             <DialogDescription>{renewRow?.planName}</DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
               <div className="space-y-1.5">
                 <Label>New plan start</Label>
                 <Datepicker
                   select="single"
-                  touchUi={false}
+                  touchUi={!smUp}
                   inputComponent="input"
                   inputProps={{ placeholder: "Select…", className: "h-9" }}
                   value={ymdToDate(renewStart)}
@@ -864,7 +865,7 @@ export function RenewalSubscriptionTracker() {
                 <Label>New expiry</Label>
                 <Datepicker
                   select="single"
-                  touchUi={false}
+                  touchUi={!smUp}
                   inputComponent="input"
                   inputProps={{ placeholder: "Select…", className: "h-9" }}
                   value={ymdToDate(renewEnd)}

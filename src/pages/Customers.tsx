@@ -55,6 +55,7 @@ import {
   DollarSign,
   CheckCircle,
   Loader2,
+  MoreHorizontal,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -75,6 +76,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { hoverLift, staggerContainer, staggerItem, tapPress } from "@/lib/motion";
 import { motion } from "framer-motion";
@@ -130,12 +138,12 @@ function CustomerKpiCard({
   const isPlainInt = /^\d+$/.test(String(value).trim());
   const inner = (
     <>
-      <div className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md", iconBg)}>
+      <div className={cn("hidden h-7 w-7 shrink-0 items-center justify-center rounded-md sm:flex", iconBg)}>
         <Icon className={cn("h-3.5 w-3.5", iconColor)} />
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-        <p className="truncate text-base font-semibold tabular-nums leading-tight sm:text-lg">
+        <p className="truncate text-lg font-semibold tabular-nums leading-tight sm:text-lg">
           {isPlainInt ? <CountUp value={Number(value)} /> : value}
         </p>
         <p className="truncate text-[10px] text-muted-foreground">{sub}</p>
@@ -151,7 +159,7 @@ function CustomerKpiCard({
         whileHover={hoverLift}
         whileTap={tapPress}
         className={cn(
-          "card-kpi min-h-[3.25rem] w-full text-left hover:border-primary/30 sm:min-h-0",
+          "card-kpi min-h-[3.5rem] w-full text-left hover:border-primary/30 sm:min-h-0",
           active && "border-primary/40 bg-primary/5",
         )}
       >
@@ -160,7 +168,7 @@ function CustomerKpiCard({
     );
   }
   return (
-    <motion.div variants={staggerItem} className="card-kpi w-full">
+    <motion.div variants={staggerItem} className="card-kpi min-h-[3.5rem] w-full sm:min-h-0">
       {inner}
     </motion.div>
   );
@@ -548,67 +556,122 @@ export default function Customers() {
 
   return (
     <>
-      <Topbar
-        title="Customers"
-        subtitle={
-          customerModuleTab === "renewals"
-            ? smUp
+      <div className="hidden sm:block">
+        <Topbar
+          title="Customers"
+          subtitle={
+            customerModuleTab === "renewals"
               ? "Expiries, reminders, and renewals."
-              : undefined
-            : `${filtered.length} in scope`
-        }
-        actions={
-          customerModuleTab === "directory" ? (
-            <div className="flex flex-wrap items-center justify-end gap-1.5">
-              <div className="hidden items-center rounded-md border border-border bg-muted/40 p-0.5 sm:flex">
-                <button
-                  type="button"
-                  title="Table view"
-                  onClick={() => persistView("table")}
-                  className={cn(
-                    "flex h-7 w-7 items-center justify-center rounded-[5px] transition-colors",
-                    viewMode === "table" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <List className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  title="Card view"
-                  onClick={() => persistView("card")}
-                  className={cn(
-                    "flex h-7 w-7 items-center justify-center rounded-[5px] transition-colors",
-                    viewMode === "card" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              {canCreate && (
-                <>
-                  <Button type="button" variant="outline" size="sm" className="h-8 px-2.5 text-xs" onClick={() => setBulkImportOpen(true)}>
-                    <Upload className="mr-1 h-3.5 w-3.5 shrink-0" />
-                    <span className="hidden sm:inline">Import</span>
-                  </Button>
-                  <Button
-                    size="sm"
-                    className="h-8 px-2.5 text-xs"
-                    onClick={() => {
-                      setEditingCustomer(null);
-                      setFormOpen(true);
-                    }}
+              : `${filtered.length} in scope`
+          }
+          actions={
+            customerModuleTab === "directory" ? (
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                <div className="flex items-center rounded-md border border-border bg-muted/40 p-0.5">
+                  <button
+                    type="button"
+                    title="Table view"
+                    onClick={() => persistView("table")}
+                    className={cn(
+                      "flex h-7 w-7 items-center justify-center rounded-[5px] transition-colors",
+                      viewMode === "table" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                    )}
                   >
-                    <Plus className="mr-1 h-3.5 w-3.5" />
-                    Add
-                  </Button>
-                </>
-              )}
-            </div>
-          ) : undefined
-        }
-      />
-      <div className="space-y-2.5">
-        <div className="inline-flex h-8 items-center rounded-lg border border-border bg-muted/40 p-0.5">
+                    <List className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Card view"
+                    onClick={() => persistView("card")}
+                    className={cn(
+                      "flex h-7 w-7 items-center justify-center rounded-[5px] transition-colors",
+                      viewMode === "card" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                {canCreate && (
+                  <>
+                    <Button type="button" variant="outline" size="sm" className="h-8 px-2.5 text-xs" onClick={() => setBulkImportOpen(true)}>
+                      <Upload className="mr-1 h-3.5 w-3.5 shrink-0" />
+                      Import
+                    </Button>
+                    <Button
+                      size="sm"
+                      className="h-8 px-2.5 text-xs"
+                      onClick={() => {
+                        setEditingCustomer(null);
+                        setFormOpen(true);
+                      }}
+                    >
+                      <Plus className="mr-1 h-3.5 w-3.5" />
+                      Add
+                    </Button>
+                  </>
+                )}
+              </div>
+            ) : undefined
+          }
+        />
+      </div>
+
+      {/* Phone: shell title covers “Customers” */}
+      <div className="mb-2 flex items-center gap-1.5 sm:hidden">
+        <div className="inline-flex h-8 flex-1 items-center rounded-lg border border-border bg-muted/40 p-0.5">
+          <button
+            type="button"
+            onClick={() => setCustomerModuleTab("directory")}
+            className={cn(
+              "h-7 flex-1 rounded-md px-2.5 text-[11px] font-medium transition-colors",
+              customerModuleTab === "directory" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            Directory
+          </button>
+          <button
+            type="button"
+            onClick={() => setCustomerModuleTab("renewals")}
+            className={cn(
+              "h-7 flex-1 rounded-md px-2.5 text-[11px] font-medium transition-colors",
+              customerModuleTab === "renewals" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            Renewals
+          </button>
+        </div>
+        {customerModuleTab === "directory" && canCreate && (
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" size="sm" className="h-8 w-8 shrink-0 p-0" aria-label="More actions">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem onSelect={() => setBulkImportOpen(true)}>
+                  <Upload className="mr-2 h-4 w-4" />
+                  Import
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button
+              size="sm"
+              className="h-8 shrink-0 px-2.5 text-xs"
+              onClick={() => {
+                setEditingCustomer(null);
+                setFormOpen(true);
+              }}
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              Add
+            </Button>
+          </>
+        )}
+      </div>
+
+      <div className="space-y-2 sm:space-y-2.5">
+        <div className="hidden sm:inline-flex h-8 items-center rounded-lg border border-border bg-muted/40 p-0.5">
           <button
             type="button"
             onClick={() => setCustomerModuleTab("directory")}
@@ -630,10 +693,13 @@ export default function Customers() {
             Renewals
           </button>
         </div>
+        {customerModuleTab === "directory" && (
+          <p className="text-xs text-muted-foreground sm:hidden">{filtered.length} in scope</p>
+        )}
         {customerModuleTab === "renewals" ? (
           <RenewalSubscriptionTracker />
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-2 sm:space-y-2.5">
             {customersQuery.isLoading && (
               <p className="flex items-center gap-2 text-[11px] text-muted-foreground">
                 <Loader2 className="h-3 w-3 animate-spin" /> Syncing customers
@@ -700,6 +766,7 @@ export default function Customers() {
               title="Filters"
               storageKey="ui:customers:filtersOpen"
               defaultOpen={smUp}
+              className="max-sm:rounded-xl"
               headerActions={
                 hasActiveAppliedFilters ? (
                   <div className="scrollbar-none flex min-w-0 flex-wrap items-center justify-end gap-1 overflow-x-auto">
@@ -923,56 +990,81 @@ export default function Customers() {
                 ) : (
                   <>
                     <div className="divide-y divide-border">
-                      {pageItems.map((c) => (
-                        <div key={c.id} className="flex items-start gap-2 px-2.5 py-2.5">
+                      {pageItems.map((c) => {
+                        const contact = primaryContact(c);
+                        return (
+                        <div key={c.id} className="flex items-start gap-2 px-3 py-3">
                           <button
                             type="button"
-                            className="min-w-0 flex-1 text-left"
+                            className="min-w-0 flex-1 text-left active:opacity-80"
                             onClick={() => navigate(`/customers/${c.id}`)}
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-medium">{c.companyName || c.customerName}</p>
-                                <p className="truncate font-mono text-[11px] text-primary">{c.customerNumber}</p>
-                                <p className="truncate text-[11px] text-muted-foreground">
-                                  {c.address?.city ?? c.industry ?? "—"}
-                                </p>
-                              </div>
-                              <div className="shrink-0 text-right">
-                                <CustomerStatusBadge status={c.status} />
-                                <p className="mt-1 text-xs font-semibold tabular-nums">{formatINR(c.totalRevenue)}</p>
-                              </div>
+                              <p className="truncate font-mono text-sm font-semibold text-primary">{c.customerNumber}</p>
+                              <CustomerStatusBadge status={c.status} />
                             </div>
+                            <p className="mt-0.5 truncate text-sm font-medium text-foreground">
+                              {c.companyName || c.customerName}
+                            </p>
+                            {(contact?.name || contact?.email) && (
+                              <p className="truncate text-[11px] text-muted-foreground">
+                                {[contact?.name, contact?.email].filter(Boolean).join(" · ")}
+                              </p>
+                            )}
+                            <p className="mt-1 truncate text-xs text-muted-foreground">
+                              {c.address?.city ?? c.industry ?? "—"}
+                              <span className="mx-1.5 text-border">·</span>
+                              <span className="font-semibold tabular-nums text-foreground">{formatINR(c.totalRevenue)}</span>
+                            </p>
                           </button>
-                          <div className="flex shrink-0 flex-col gap-0.5">
-                            {canUpdateCustomer(c) && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 w-7 p-0"
-                                title="Edit"
-                                onClick={() => {
-                                  setEditingCustomer(c);
-                                  setFormOpen(true);
-                                }}
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
-                            )}
-                            {canDeleteCustomer(c) && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 w-7 p-0 text-destructive"
-                                title="Delete"
-                                onClick={() => setDeleteTarget(c)}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            )}
-                          </div>
+                          {(canUpdateCustomer(c) || canDeleteCustomer(c)) && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-9 w-9 shrink-0 p-0 text-muted-foreground"
+                                  aria-label="Customer actions"
+                                >
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-40">
+                                <DropdownMenuItem
+                                  onSelect={() => navigate(`/customers/${c.id}`)}
+                                >
+                                  <Eye className="mr-2 h-4 w-4" />
+                                  View
+                                </DropdownMenuItem>
+                                {canUpdateCustomer(c) && (
+                                  <DropdownMenuItem
+                                    onSelect={() => {
+                                      setEditingCustomer(c);
+                                      setFormOpen(true);
+                                    }}
+                                  >
+                                    <Pencil className="mr-2 h-4 w-4" />
+                                    Edit
+                                  </DropdownMenuItem>
+                                )}
+                                {canDeleteCustomer(c) && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      className="text-destructive focus:text-destructive"
+                                      onSelect={() => setDeleteTarget(c)}
+                                    >
+                                      <Trash2 className="mr-2 h-4 w-4" />
+                                      Delete
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                     {filtered.length > pageSize && (
                       <DataTablePagination

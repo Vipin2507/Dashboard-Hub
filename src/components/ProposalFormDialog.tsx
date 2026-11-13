@@ -49,9 +49,12 @@ import {
 import type { Proposal, ProposalLineItem, ProposalPdfScope } from "@/types";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
-import { ChevronDown, ChevronUp, FileText, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, FileText, Loader2, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { DEFAULT_TERMS, defaultCoverHeadingTextForScope, generateProposalPdfBlob } from "@/lib/generateProposalPdf";
 import { previewProposalQtyBracket } from "@/lib/proposalQtyDisplay";
+import { useSmUp } from "@/hooks/useSmUp";
+import { useNavigate } from "react-router-dom";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 function makeId() {
   return Math.random().toString(36).slice(2, 10);
@@ -86,6 +89,8 @@ export function ProposalFormDialog({
   initialCustomerId,
   onSaved,
 }: ProposalFormDialogProps) {
+  const smUp = useSmUp();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const me = useAppStore((s) => s.me);
   const proposals = useAppStore((s) => s.proposals);
@@ -143,6 +148,8 @@ export function ProposalFormDialog({
   const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string>("");
   const [pdfPreviewLoading, setPdfPreviewLoading] = useState(false);
   const [didAutoSeedPdfFields, setDidAutoSeedPdfFields] = useState(false);
+  const [wizardStep, setWizardStep] = useState(0);
+  const [customerSearch, setCustomerSearch] = useState("");
 
   const canOverride = can(me.role, "proposals", "override_final_value");
   const canRequestApproval = can(me.role, "proposals", "request_approval");
@@ -208,6 +215,27 @@ export function ProposalFormDialog({
     }));
   }, [visibleCustomers]);
   const userOptions = useMemo(() => users.map((u) => ({ value: u.id, label: u.name })), [users]);
+
+  const wizardCustomers = useMemo(() => {
+    const q = customerSearch.trim().toLowerCase();
+    const list = !q
+      ? visibleCustomers
+      : visibleCustomers.filter((c) => {
+          const hay = `${c.companyName} ${c.customerName} ${c.customerNumber} ${c.contacts?.[0]?.email ?? ""}`.toLowerCase();
+          return hay.includes(q);
+        });
+    return list.slice(0, 80);
+  }, [visibleCustomers, customerSearch]);
+
+  const proposalCountByCustomer = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const p of proposals) {
+      m.set(p.customerId, (m.get(p.customerId) ?? 0) + 1);
+    }
+    return m;
+  }, [proposals]);
+
+  const selectedCustomer = visibleCustomers.find((c) => c.id === customerId);
 
   const activeInventory = useMemo(() => inventoryItems.filter((it) => it.isActive), [inventoryItems]);
   const inventoryFiltered = useMemo(() => {
@@ -570,6 +598,8 @@ export function ProposalFormDialog({
       setTermsAndConditionsText("");
       setDidAutoSeedPdfFields(false);
     }
+    setWizardStep(editingProposal || initialCustomerId ? 1 : 0);
+    setCustomerSearch("");
   }, [open, editingProposal?.id, initialCustomerId]);
 
   useEffect(() => {
@@ -579,14 +609,281 @@ export function ProposalFormDialog({
     setTitle(autoTitle);
   }, [open, editingProposal?.id, isTitleAuto, autoTitle]);
 
+  const wizardSteps = ["Customer", "Items", "Review"] as const;
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className={dialogSmMax4xl}>
           <DialogHeader>
-            <DialogTitle>{editingProposal ? "Edit proposal" : "New proposal"}</DialogTitle>
+            <div className="flex items-start justify-between gap-2">
+              <DialogTitle>{editingProposal ? "Edit proposal" : "New proposal"}</DialogTitle>
+              {!smUp && !editingProposal ? (
+                <Button type="button" variant="ghost" size="sm" className="h-8 shrink-0 px-2 text-xs text-primary" onClick={() => void handleSave()}>
+                  Save draft
+                </Button>
+              ) : null}
+            </div>
+            {!smUp ? (
+              <div className="mt-3 grid grid-cols-3 gap-1.5">
+                {wizardSteps.map((label, i) => (
+                  <div key={label} className="min-w-0 text-center">
+                    <div className={cn("mb-1.5 h-1 rounded-full", i <= wizardStep ? "bg-primary" : "bg-muted")} />
+                    <p className={cn("truncate text-[11px] font-medium", i === wizardStep ? "text-foreground" : "text-muted-foreground")}>
+                      {label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : null}
           </DialogHeader>
 
+          {!smUp ? (
+            <DialogBody className="flex min-h-0 flex-1 flex-col gap-3 !py-3">
+              {wizardStep === 0 && (
+                <div className="flex min-h-0 flex-1 flex-col gap-3">
+                  <h3 className="shrink-0 text-lg font-semibold tracking-tight">Who is this for?</h3>
+                  <div className="relative shrink-0">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      className="h-10 pl-8"
+                      placeholder="Search customer"
+                      value={customerSearch}
+                      onChange={(e) => setCustomerSearch(e.target.value)}
+                    />
+                  </div>
+                  <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
+                    {wizardCustomers.map((c) => {
+                      const label = c.companyName || c.customerName || c.customerNumber;
+                      const owner = users.find((u) => u.id === c.assignedTo)?.name ?? "";
+                      const count = proposalCountByCustomer.get(c.id) ?? 0;
+                      const selected = customerId === c.id;
+                      const initials = (label || "?")
+                        .split(" ")
+                        .filter(Boolean)
+                        .map((n) => n[0])
+                        .join("")
+                        .slice(0, 2)
+                        .toUpperCase();
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setCustomerId(c.id)}
+                          className={cn(
+                            "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
+                            selected ? "border-primary/50 bg-primary/5" : "border-border bg-card hover:bg-muted/30",
+                          )}
+                        >
+                          <Avatar className="h-10 w-10 rounded-lg">
+                            <AvatarFallback className="rounded-lg bg-primary/10 text-xs font-semibold text-primary">
+                              {initials}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold">{label}</p>
+                            <p className="truncate text-[11px] text-muted-foreground">
+                              {[owner, count ? `${count} proposal${count === 1 ? "" : "s"}` : c.status].filter(Boolean).join(" · ")}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                    {wizardCustomers.length === 0 ? (
+                      <p className="py-8 text-center text-sm text-muted-foreground">No customers match</p>
+                    ) : null}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-10 w-full shrink-0 justify-start gap-2 text-primary"
+                    onClick={() => {
+                      onOpenChange(false);
+                      navigate("/customers");
+                      toast({ title: "Add a customer", description: "Create the customer, then return to New proposal." });
+                    }}
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add a new customer
+                  </Button>
+                </div>
+              )}
+
+              {wizardStep === 1 && (
+                <div className="flex min-h-0 flex-1 flex-col gap-3">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" className="h-8 text-xs" onClick={() => setInventoryPickerOpen(true)}>
+                      <Plus className="mr-1 h-3.5 w-3.5" /> Inventory
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" className="h-8 text-xs" onClick={addCustomItem}>
+                      <Plus className="mr-1 h-3.5 w-3.5" /> Custom
+                    </Button>
+                  </div>
+                  {lineItems.length === 0 ? (
+                    <p className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-border px-3 py-10 text-center text-sm text-muted-foreground">
+                      Add items from inventory or create a custom line.
+                    </p>
+                  ) : (
+                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
+                      {lineItems.map((li) => (
+                        <div key={li.id} className="space-y-2 rounded-xl border border-border p-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <Input
+                              className="h-9 text-sm"
+                              value={li.name}
+                              onChange={(e) => updateLineItem(li.id, { name: e.target.value })}
+                              placeholder="Item name"
+                            />
+                            <Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => removeLineItem(li.id)}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                          <p className="font-mono text-[10px] text-muted-foreground">{li.sku || "CUSTOM"}</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className="space-y-1">
+                              <Label className="text-[10px]">Qty</Label>
+                              <NumericInput
+                                className="h-9"
+                                min={1}
+                                integer
+                                emptyOnBlur={1}
+                                value={li.qty}
+                                onValueChange={(qty) => updateLineItem(li.id, { qty })}
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-[10px]">Unit price</Label>
+                              <NumericInput
+                                className="h-9"
+                                min={0}
+                                emptyOnBlur={0}
+                                value={li.unitPrice}
+                                onValueChange={(unitPrice) => updateLineItem(li.id, { unitPrice })}
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-[10px]">Disc %</Label>
+                              <NumericInput
+                                className="h-9"
+                                min={0}
+                                max={100}
+                                emptyOnBlur={0}
+                                value={li.discount}
+                                onValueChange={(discount) => updateLineItem(li.id, { discount })}
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-[10px]">GST %</Label>
+                              <NumericInput
+                                className="h-9"
+                                min={0}
+                                emptyOnBlur={0}
+                                value={li.taxRate}
+                                onValueChange={(taxRate) => updateLineItem(li.id, { taxRate })}
+                              />
+                            </div>
+                          </div>
+                          <div className="flex justify-between text-xs">
+                            <span className="text-muted-foreground">Line total</span>
+                            <span className="font-semibold tabular-nums">{formatINR(li.lineTotal)}</span>
+                          </div>
+                        </div>
+                      ))}
+                      <div className="space-y-1 rounded-xl border border-border bg-muted/20 px-3 py-2.5 text-xs tabular-nums">
+                        <div className="flex justify-between"><span>Excl. GST</span><span className="font-mono">{formatINR(totals.subtotal)}</span></div>
+                        <div className="flex justify-between"><span>GST</span><span className="font-mono">{formatINR(totals.totalTax)}</span></div>
+                        <div className="flex justify-between font-semibold"><span>Incl. GST</span><span className="font-mono">{formatINR(totals.grandTotal)}</span></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {wizardStep === 2 && (
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+                  <div className="space-y-2">
+                    <Label>Lead Name / Proposal Title *</Label>
+                    <Input value={title} onChange={(e) => { setTitle(e.target.value); if (isTitleAuto) setIsTitleAuto(false); }} placeholder="Lead name or proposal title" />
+                  </div>
+                  <div className="rounded-xl border border-border p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Customer</p>
+                    <p className="mt-1 text-sm font-semibold">
+                      {selectedCustomer?.companyName || selectedCustomer?.customerName || "—"}
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Valid Until *</Label>
+                    <Datepicker
+                      select="single"
+                      touchUi
+                      inputComponent="input"
+                      inputProps={{ placeholder: "Select…", className: "h-9 text-sm" }}
+                      value={ymdToDate(validUntil)}
+                      onChange={(ev) => setValidUntil(ev.value ? dateToYmd(ev.value) : "")}
+                    />
+                  </div>
+                  <div className="rounded-xl border border-border">
+                    <div className="border-b border-border px-3 py-2">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Items ({lineItems.length})</p>
+                    </div>
+                    <ul className="divide-y divide-border">
+                      {lineItems.map((li) => (
+                        <li key={li.id} className="flex justify-between gap-2 px-3 py-2 text-sm">
+                          <span className="min-w-0 truncate">{li.name || "Untitled"}</span>
+                          <span className="shrink-0 tabular-nums font-medium">{formatINR(li.lineTotal)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="space-y-1 border-t border-border bg-muted/20 px-3 py-2.5 text-xs">
+                      <div className="flex justify-between"><span>Subtotal</span><span className="tabular-nums">{formatINR(totals.subtotal)}</span></div>
+                      <div className="flex justify-between"><span>GST</span><span className="tabular-nums">{formatINR(totals.totalTax)}</span></div>
+                      <div className="flex justify-between font-semibold"><span>Total</span><span className="tabular-nums">{formatINR(totals.grandTotal)}</span></div>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">PDF cover scope</Label>
+                    <RadioGroup value={pdfScope} onValueChange={(v) => setPdfScope(v as ProposalPdfScope)} className="grid gap-1.5">
+                      {PDF_SCOPE_OPTIONS.map((opt) => (
+                        <label
+                          key={opt.id}
+                          htmlFor={`wiz-pdf-scope-${opt.id}`}
+                          className={cn(
+                            "flex cursor-pointer items-start gap-2 rounded-md border px-2.5 py-2",
+                            pdfScope === opt.id ? "border-primary/40 bg-primary/5" : "border-border",
+                          )}
+                        >
+                          <RadioGroupItem value={opt.id} id={`wiz-pdf-scope-${opt.id}`} className="mt-0.5" />
+                          <span className="text-xs"><span className="font-medium">{opt.title}</span></span>
+                        </label>
+                      ))}
+                    </RadioGroup>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 w-full"
+                    disabled={!canOpenPdfEditor}
+                    onClick={async () => {
+                      setPdfEditorOpen(true);
+                      seedPdfEditorDefaultsIfNeeded();
+                      await refreshPdfPreview();
+                    }}
+                    title={!canOpenPdfEditor ? "Fill title, customer, valid until, and add at least 1 line item" : "Preview and edit PDF"}
+                  >
+                    <FileText className="mr-1.5 h-4 w-4" />
+                    Edit PDF
+                  </Button>
+                  {!canOpenPdfEditor ? (
+                    <p className="text-center text-[11px] text-muted-foreground">
+                      Add a title and valid until date to enable Edit PDF.
+                    </p>
+                  ) : null}
+                </div>
+              )}
+            </DialogBody>
+          ) : null}
+
+          {smUp ? (
           <DialogBody className="space-y-3">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-2">
@@ -883,7 +1180,52 @@ export function ProposalFormDialog({
               )}
             </div>
           </DialogBody>
+          ) : null}
 
+          {!smUp ? (
+            wizardStep < 2 ? (
+              <DialogFooter className="gap-2">
+                {wizardStep > 0 ? (
+                  <Button type="button" variant="outline" className="h-11 min-w-[5.5rem] flex-1" onClick={() => setWizardStep((s) => Math.max(0, s - 1))}>
+                    Back
+                  </Button>
+                ) : (
+                  <Button type="button" variant="outline" className="h-11 min-w-[5.5rem] flex-1" onClick={() => onOpenChange(false)}>
+                    Cancel
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  className="h-11 min-w-[5.5rem] flex-[1.4]"
+                  disabled={wizardStep === 0 ? !customerId : lineItems.length === 0}
+                  onClick={() => setWizardStep((s) => Math.min(2, s + 1))}
+                >
+                  Next
+                </Button>
+              </DialogFooter>
+            ) : (
+              <DialogFooter className="!flex-col !items-stretch gap-2">
+                <div className="flex w-full gap-2">
+                  <Button type="button" variant="outline" className="h-11 flex-1" onClick={() => setWizardStep(1)}>
+                    Back
+                  </Button>
+                  <Button type="button" variant="outline" className="h-11 flex-1" onClick={() => void handleSave()}>
+                    {editingProposal ? "Save" : "Save draft"}
+                  </Button>
+                </div>
+                {canRequestApproval ? (
+                  <Button type="button" variant="secondary" className="h-11 w-full" onClick={() => void handleSubmitForApproval()}>
+                    Submit for approval
+                  </Button>
+                ) : null}
+                {canSaveAndSend ? (
+                  <Button type="button" className="h-11 w-full" onClick={() => void handleSaveAndSend()}>
+                    Save & send
+                  </Button>
+                ) : null}
+              </DialogFooter>
+            )
+          ) : (
           <DialogFooter>
             <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs" onClick={() => onOpenChange(false)}>
               Cancel
@@ -918,6 +1260,7 @@ export function ProposalFormDialog({
               </Button>
             )}
           </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
 
@@ -1190,23 +1533,68 @@ export function ProposalFormDialog({
       </Dialog>
 
       {/* Inventory picker */}
-      <Dialog open={inventoryPickerOpen} onOpenChange={setInventoryPickerOpen}>
-        <DialogContent className={dialogSmMaxMd}>
-          <DialogHeader><DialogTitle>Add item from inventory</DialogTitle></DialogHeader>
-          <DialogBody className="space-y-2">
-          <Input placeholder="Search name, item code, category..." value={inventorySearch} onChange={(e) => setInventorySearch(e.target.value)} />
-          <div className="max-h-64 overflow-y-auto border rounded-md">
-            {inventoryFiltered.map((it) => (
-              <div key={it.id} className="flex items-center justify-between p-2 border-b hover:bg-muted/50">
-                <div>
-                  <p className="font-medium text-sm">{it.name}</p>
-                  <p className="text-xs text-muted-foreground">{it.sku} · {formatINR(it.sellingPrice)} · GST {it.taxRate}%</p>
-                </div>
-                <Button size="sm" variant="outline" onClick={() => addFromInventory(it)}>Add</Button>
-              </div>
-            ))}
-          </div>
+      <Dialog open={inventoryPickerOpen} onOpenChange={(open) => {
+        setInventoryPickerOpen(open);
+        if (!open) setInventorySearch("");
+      }}>
+        <DialogContent className={cn(dialogSmMaxMd, "sm:max-h-[85vh]")}>
+          <DialogHeader className="space-y-1">
+            <DialogTitle>Add item from inventory</DialogTitle>
+            <p className="text-xs text-muted-foreground">Tap Add on each item, then Done when finished.</p>
+          </DialogHeader>
+          <DialogBody className="flex min-h-0 flex-1 flex-col gap-3 !py-3">
+            <Input
+              className="h-10 shrink-0"
+              placeholder="Search name, item code, category…"
+              value={inventorySearch}
+              onChange={(e) => setInventorySearch(e.target.value)}
+            />
+            <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-border">
+              {inventoryFiltered.length === 0 ? (
+                <p className="px-3 py-10 text-center text-sm text-muted-foreground">No items match your search</p>
+              ) : (
+                inventoryFiltered.map((it) => (
+                  <div
+                    key={it.id}
+                    className="flex items-center justify-between gap-3 border-b border-border px-3 py-3 last:border-b-0"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{it.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {it.sku} · {formatINR(it.sellingPrice)} · GST {it.taxRate}%
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 shrink-0 px-3 text-xs"
+                      onClick={() => addFromInventory(it)}
+                    >
+                      Add
+                    </Button>
+                  </div>
+                ))
+              )}
+            </div>
           </DialogBody>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 flex-1"
+              onClick={() => setInventoryPickerOpen(false)}
+            >
+              Back
+            </Button>
+            <Button
+              type="button"
+              className="h-11 flex-[1.4]"
+              onClick={() => setInventoryPickerOpen(false)}
+            >
+              Done
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>

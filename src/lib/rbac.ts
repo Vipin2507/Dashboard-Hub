@@ -33,6 +33,7 @@ export const RBAC_POLICY: RBACPolicy = {
     delivery: { scope: 'ALL', actions: ['view', 'update'] },
     data_control_center: { scope: 'ALL', actions: ['view', 'update', 'export'] },
     executive_performance: { scope: 'ALL', actions: ['view', 'export'] },
+    analytics_api: { scope: 'ALL', actions: ['view', 'create', 'delete'] },
   },
   finance: {
     dashboard: { scope: 'ALL', actions: ['view'] },

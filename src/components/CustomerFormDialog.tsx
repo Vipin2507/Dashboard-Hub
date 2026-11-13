@@ -604,7 +604,7 @@ export function CustomerFormDialog({
         <DialogBody>
           <Form {...form}>
             <form id="customer-form" onSubmit={form.handleSubmit(onSubmit)}>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                 <FormSection title="Company Info" />
                 <FormField
                   control={form.control}

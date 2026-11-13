@@ -19,7 +19,7 @@ type AIAssistantContextValue = {
 
 const AIAssistantContext = createContext<AIAssistantContextValue | null>(null);
 
-function useAIAssistant() {
+export function useAIAssistant() {
   return useContext(AIAssistantContext);
 }
 

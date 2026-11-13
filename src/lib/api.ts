@@ -1,15 +1,25 @@
 /**
  * Where the SPA sends `/api/...` requests.
  * - If `VITE_API_BASE_URL` is set at build time, that origin is used (e.g. `https://api.buildesk.ae`).
- * - **Dev:** defaults to `http://localhost:4000`.
- * - **Production without env:** uses same-origin (`""`) so `/api/users` hits the host that served the
- *   SPA (nginx → Node). **A build that still pointed at `localhost` never reached your VPS API** and
- *   kept showing bundled seed data.
+ * - **Dev (browser):** defaults to `http://localhost:4000`.
+ * - **Production web without env:** uses same-origin (`""`) so `/api/users` hits the host that served the SPA.
+ * - **Capacitor Android:** same-origin is not the API. Production/native builds **must** set
+ *   `VITE_API_BASE_URL` to an absolute `https://…` URL (never `localhost` in a distributed APK).
  */
 function resolveApiBaseUrl(): string {
   const env = import.meta.env.VITE_API_BASE_URL as string | undefined;
   if (env != null && String(env).trim() !== "") {
     return String(env).replace(/\/$/, "");
+  }
+  // Capacitor WebView has no useful same-origin API — require explicit base in native builds.
+  const isNative =
+    typeof window !== "undefined" &&
+    Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+  if (isNative) {
+    console.error(
+      "[api] VITE_API_BASE_URL is missing in the native app. Set it to your HTTPS API (e.g. https://api.buildesk.ae) when building the Android web bundle.",
+    );
+    return "";
   }
   if (import.meta.env.DEV) {
     return "http://localhost:4000";
@@ -36,6 +46,27 @@ export function apiUrlWithBase(baseUrl: string, path: string): string {
 
 export function apiUrl(path: string): string {
   return apiUrlWithBase(API_BASE_URL, path);
+}
+
+/** WebSocket URL for realtime sync — prefers API host so Android/Capacitor works. */
+export function realtimeWsUrl(): string {
+  if (API_BASE_URL) {
+    try {
+      const u = new URL(API_BASE_URL);
+      const wsProto = u.protocol === "https:" ? "wss:" : "ws:";
+      return `${wsProto}//${u.host}/ws`;
+    } catch {
+      /* fall through */
+    }
+  }
+  if (typeof window === "undefined") return "ws://localhost:4000/ws";
+  const { protocol, host } = window.location;
+  const wsProto = protocol === "https:" ? "wss:" : "ws:";
+  // capacitor:// or https://localhost in WebView without API_BASE_URL cannot reach the API WS.
+  if (protocol.startsWith("http")) {
+    return `${wsProto}//${host}/ws`;
+  }
+  return "wss://api.buildesk.ae/ws";
 }
 
 function toApiPath(path: string): string {
@@ -101,4 +132,3 @@ export const api = {
     return parseResponse<T>(res);
   },
 };
-
