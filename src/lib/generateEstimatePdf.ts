@@ -1,5 +1,6 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { attachPdfTextSanitizer } from "@/lib/pdfText";
 import type { Deal } from "@/types";
 import type { EstimateData } from "@/types/estimate";
 import { calculateEstimateTotals } from "@/lib/estimateCalculator";
@@ -125,7 +126,7 @@ async function loadLogo(): Promise<{ dataUrl: string; format: "PNG" | "JPEG" | "
 }
 
 async function generateEstimatePdfDoc(estimate: EstimateData): Promise<jsPDF> {
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const doc = attachPdfTextSanitizer(new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" }));
 
   const PAGE_W = 210;
   const PAGE_H = 297;

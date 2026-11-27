@@ -5,6 +5,7 @@ import { setupConfigurationGstAmount, setupServiceLabelForPdf } from "@/lib/prop
 import type { ImageCompression, jsPDF } from "jspdf";
 import { useAppStore } from "@/store/useAppStore";
 import { imageDataFormat, preloadProposalImages } from "@/assets/proposal/images";
+import { attachPdfTextSanitizer } from "@/lib/pdfText";
 
 // Brand blue (hex #176CEC)
 const BLUE = [23, 108, 236] as const;
@@ -1098,13 +1099,15 @@ async function buildProposalPdfDoc(proposal: Proposal): Promise<jsPDF> {
   const autoTable = autoTableModule.default;
 
   const images = await preloadProposalImages();
-  const doc = new JsPdfCtor({
-    orientation: "portrait",
-    unit: "mm",
-    format: "a4",
-    compress: true,
-    putOnlyUsedFonts: true,
-  });
+  const doc = attachPdfTextSanitizer(
+    new JsPdfCtor({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4",
+      compress: true,
+      putOnlyUsedFonts: true,
+    }),
+  );
 
   renderCoverPage(doc, proposal, images);
 

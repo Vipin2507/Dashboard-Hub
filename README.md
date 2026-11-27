@@ -729,6 +729,8 @@ Template variables are listed in `src/types/automation.ts` → `TEMPLATE_VARIABL
 | `buildesk-health` | Connectivity check from Settings |
 | `buildesk-whatsapp` | Optional legacy path; app prefers direct WAHA |
 
+**Porting guide (PDF + n8n email for another project):** [`docs/N8N_PDF_EMAIL.md`](docs/N8N_PDF_EMAIL.md) — multipart contract, n8n node recipe, curl samples, code map.
+
 ---
 
 ## Proposal follow-up & broadcast queues

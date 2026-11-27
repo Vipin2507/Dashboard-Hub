@@ -236,11 +236,12 @@ function normalizeRole(role) {
 function canDealAction(role, action) {
   const r = normalizeRole(role);
   const permissions = {
-    super_admin: ["view", "create", "edit", "delete", "change_stage", "assign", "export"],
-    finance: ["view", "export"],
-    sales_manager: ["view", "create", "edit", "change_stage", "assign", "export"],
-    sales_rep: ["view", "create", "change_stage"],
-    support: ["view"],
+    super_admin: ["view", "create", "edit", "delete", "change_stage", "assign", "export", "mark_won"],
+    finance: ["view", "export", "mark_won"],
+    sales_manager: ["view", "create", "edit", "change_stage", "assign", "export", "mark_won"],
+    sales_rep: ["view", "create", "change_stage", "mark_won"],
+    support: ["view", "mark_won"],
+    delivery_manager: ["view", "mark_won"],
   };
   return (permissions[r] ?? []).includes(action);
 }
@@ -250,7 +251,7 @@ function dealInScopeFor(role, actor, deal) {
   if (r === "super_admin" || r === "finance") return true;
   if (!deal) return false;
   if (r === "sales_rep") return deal.ownerUserId === actor.userId;
-  if (r === "sales_manager" || r === "support") {
+  if (r === "sales_manager" || r === "support" || r === "delivery_manager") {
     return deal.teamId === actor.teamId || deal.regionId === actor.regionId;
   }
   return false;
@@ -1560,8 +1561,12 @@ app.post("/api/deals/bulk-mark-won", (req, res) => {
     teamId: actorTeamId ? String(actorTeamId) : null,
     regionId: actorRegionId ? String(actorRegionId) : null,
   };
-  if (!canDealAction(normRole, "edit") && !canDealAction(normRole, "change_stage")) {
-    return res.status(403).json({ error: "Your role cannot update deals" });
+  if (
+    !canDealAction(normRole, "mark_won") &&
+    !canDealAction(normRole, "edit") &&
+    !canDealAction(normRole, "change_stage")
+  ) {
+    return res.status(403).json({ error: "Your role cannot mark deals as won" });
   }
 
   const idList = Array.isArray(ids) ? ids.map((x) => String(x)).filter(Boolean) : null;

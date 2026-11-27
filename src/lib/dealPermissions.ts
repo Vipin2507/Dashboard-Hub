@@ -26,6 +26,18 @@ export function canChangeDealStage(role: Role): boolean {
   return role === 'super_admin' || role === 'sales_manager' || role === 'sales_rep';
 }
 
+/** Mark as won — available to every employee who can open Deals. */
+export function canMarkDealWon(role: Role): boolean {
+  return (
+    role === 'super_admin' ||
+    role === 'finance' ||
+    role === 'sales_manager' ||
+    role === 'sales_rep' ||
+    role === 'support' ||
+    role === 'delivery_manager'
+  );
+}
+
 /** Status options shown in dropdowns for create/edit (non–super admin cannot pick Closed/Lost). */
 export function dealStatusOptionsForRole(role: Role): readonly DealPipelineStatus[] {
   if (role === 'super_admin') return DEAL_STATUSES;

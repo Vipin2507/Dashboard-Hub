@@ -3,7 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAppStore } from "@/store/useAppStore";
 import { can, getScope, visibleWithScope, formatINR } from "@/lib/rbac";
-import { canDeleteDeal, canEditDeal, dealStatusOptionsForRole, isDealSuperAdmin } from "@/lib/dealPermissions";
+import {
+  canDeleteDeal,
+  canEditDeal,
+  canMarkDealWon,
+  dealStatusOptionsForRole,
+  isDealSuperAdmin,
+} from "@/lib/dealPermissions";
 import { apiUrl } from "@/lib/api";
 import { QK, LIVE_ENTITY_POLL_MS } from "@/lib/queryKeys";
 import { useUpdateDealStage } from "@/hooks/useWorkflow";
@@ -573,6 +579,7 @@ export default function DealsPage() {
   }, [deals, me, scope]);
   const canCreate = can(me.role, "deals", "create");
   const canUpdateDeal = canEditDeal(me.role);
+  const canMarkWon = canMarkDealWon(me.role);
   const canRemoveDeal = canDeleteDeal(me.role);
 
   const persistedFilters = useMemo(() => {
@@ -1951,7 +1958,7 @@ export default function DealsPage() {
           actions={
             <div className="flex flex-wrap items-center justify-end gap-1.5">
               {viewToggle}
-              {canUpdateDeal && (
+              {canMarkWon && (
                 <Button
                   type="button"
                   variant="outline"
@@ -1995,7 +2002,7 @@ export default function DealsPage() {
       <div className="mb-2 flex items-center gap-1.5 sm:hidden">
         {viewToggle}
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{visible.length} in scope</span>
-        {(canUpdateDeal || canCreate) && (
+        {(canMarkWon || canCreate) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="outline" size="sm" className="h-8 w-8 shrink-0 p-0" aria-label="More actions">
@@ -2003,7 +2010,7 @@ export default function DealsPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
-              {canUpdateDeal && (
+              {canMarkWon && (
                 <DropdownMenuItem
                   disabled={activeStatusDeals.length === 0 || bulkMarkWonMutation.isPending}
                   onSelect={() => setBulkMarkWonOpen(true)}
@@ -2248,7 +2255,7 @@ export default function DealsPage() {
           className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 xl:grid-cols-6"
         >
           <DealKpiCard
-            label="Pipeline"
+            label="Total Deal Value"
             value={formatINR(totalValue)}
             sub={`${visible.length} shown`}
             icon={IndianRupee}
@@ -2260,7 +2267,7 @@ export default function DealsPage() {
           <DealKpiCard
             label="Active"
             value={String(activeDealsCount)}
-            sub="Open pipeline"
+            sub="Open deals"
             icon={LayoutGrid}
             iconColor="text-info"
             iconBg="bg-info/10"
@@ -2541,7 +2548,19 @@ export default function DealsPage() {
                                 Send invoice
                               </DropdownMenuItem>
                             )}
-                            {(canUpdateDeal || canRemoveDeal) && <DropdownMenuSeparator />}
+                            {(canMarkWon || canUpdateDeal || canRemoveDeal) && <DropdownMenuSeparator />}
+                            {canMarkWon &&
+                              !deal.locked &&
+                              String(deal.dealStatus || "Active") === "Active" && (
+                                <DropdownMenuItem
+                                  className="cursor-pointer"
+                                  disabled={bulkMarkWonMutation.isPending}
+                                  onClick={() => bulkMarkWonMutation.mutate([deal.id])}
+                                >
+                                  <Trophy className="mr-2 h-4 w-4" />
+                                  Mark as won
+                                </DropdownMenuItem>
+                              )}
                             {canUpdateDeal && !deal.locked && (
                               <DropdownMenuItem
                                 className="cursor-pointer"
@@ -2827,7 +2846,20 @@ export default function DealsPage() {
                                   </DropdownMenuItem>
                                 )}
 
-                                {(canUpdateDeal || canRemoveDeal) && <DropdownMenuSeparator />}
+                                {(canMarkWon || canUpdateDeal || canRemoveDeal) && <DropdownMenuSeparator />}
+
+                                {canMarkWon &&
+                                  !deal.locked &&
+                                  String(deal.dealStatus || "Active") === "Active" && (
+                                    <DropdownMenuItem
+                                      className="cursor-pointer"
+                                      disabled={bulkMarkWonMutation.isPending}
+                                      onClick={() => bulkMarkWonMutation.mutate([deal.id])}
+                                    >
+                                      <Trophy className="mr-2 h-4 w-4" />
+                                      Mark as won
+                                    </DropdownMenuItem>
+                                  )}
 
                                 {canUpdateDeal && !deal.locked && (
                                   <DropdownMenuItem
@@ -3859,6 +3891,21 @@ export default function DealsPage() {
                     Send invoice
                   </Button>
                 )}
+                {canMarkWon &&
+                  sheetDeal &&
+                  !sheetDeal.locked &&
+                  !sheetDeal.deletedAt &&
+                  String(sheetDeal.dealStatus || "Active") === "Active" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={bulkMarkWonMutation.isPending}
+                      onClick={() => bulkMarkWonMutation.mutate([sheetDeal.id])}
+                    >
+                      <Trophy className="mr-2 h-4 w-4" />
+                      Mark as won
+                    </Button>
+                  )}
                 {canUpdateDeal && sheetDeal && !sheetDeal.locked && !sheetDeal.deletedAt && (
                   <Button
                     onClick={() => {

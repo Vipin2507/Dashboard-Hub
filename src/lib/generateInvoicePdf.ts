@@ -3,6 +3,7 @@ import autoTable from "jspdf-autotable";
 import type { EstimateData } from "@/types/estimate";
 import { calculateEstimateTotals } from "@/lib/estimateCalculator";
 import { COMPANY } from "@/lib/estimateConfig";
+import { attachPdfTextSanitizer } from "@/lib/pdfText";
 
 /**
  * InvoiceData mirrors EstimateData (line items, GST, customer block) and adds
@@ -89,7 +90,7 @@ async function loadLogo(): Promise<{ dataUrl: string; format: "PNG" | "JPEG" | "
 }
 
 async function generateInvoicePdfDoc(invoice: InvoiceData): Promise<jsPDF> {
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const doc = attachPdfTextSanitizer(new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" }));
 
   const PAGE_W = 210;
   const PAGE_H = 297;
